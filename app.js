@@ -130,7 +130,7 @@ class Dancer{constructor(k){this.k=k;const g=this.g=new T.Group(),b=this.b=new T
   if(tv)this.grid.material.map.offset.set(c[68]*sg/CELL%1,-c[69]/CELL%1);
   {/* traveling or turning in place? The path arrow is bold for one, the arrow over the head shows for the other */
    const cq=tv&&Q0.c,far=cq?Math.hypot(...[0,1].map(i=>mix(...at(cq,p+.03))[i]-mix(...at(cq,p-.03))[i])):0,turns=tv&&Math.abs(mix(...at(Q0.yaw,p+.03))[0]-mix(...at(Q0.yaw,p-.03))[0])>2;
-   this.wi.opacity=far>.002?1:.28;this.axis.visible=guides&&turns&&far<.002&&zm<.5;}
+   this.wi.opacity=far>.002?1:.28;this.axis.visible=guides&&turns&&far<.002&&zm<.5&&at(Q0.pl,p)[0][0]<.02;}
   this.g.updateMatrixWorld();{const h=f.head.matrixWorld.elements;this.axis.position.set(this.b.position.x,h[13]-this.g.position.y+.12,this.b.position.z)}const so=mv.turn?fixed(seqs(this.k),'spot',0):0,h=heading(c,so),spots=mv.turn&&seqs(this.k).sp.some(k=>k.v[0]),e=this.gz.matrixWorld.elements,side=Math.abs(Math.sin((az-so*sg)*R))>.35||el>40;
   this.tg.visible=guides&&!!spots&&side;{const d=1.02-.42*zm;this.tg.position.set(Math.sin(so*R)*sg*d,e[13]-this.g.position.y,Math.cos(so*R)*d)}this.tg.rotation.set(-el*R,az*R,0,'YXZ');this.dot.visible=h.locked;
   const far=spots&&h.locked&&side;this.gz.children.forEach((o,i)=>o.visible=i<(far&&zm<.5?14:7));this.gz.visible=guides&&(!spots||h.locked||p<2)&&(e[9]*Math.sin(el*R)+e[10]*Math.cos(el*R))/Math.hypot(e[8],e[9],e[10])<.86}}

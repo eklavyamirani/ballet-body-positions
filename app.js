@@ -45,7 +45,7 @@ function tools(){
 function chart(){const el=$('spot');el.hidden=!mv.turn;if(!mv.turn)return;const N=cur().t.length,q=seqs(shown()[0]),A=360*cur().n+20,X=p=>p/N*1000,Y=a=>66-(-a+50)/(A+50)*60;let B='',H='',bands='',on=-1;
  for(let i=0;i<=N*40;i++){const p=i/40,h=heads(q,p),c=i?'L':'M';B+=c+X(p).toFixed(1)+' '+Y(h.body).toFixed(1);H+=c+X(p).toFixed(1)+' '+Y(h.head).toFixed(1);
   if(h.locked&&on<0)on=p;if((!h.locked||i===N*40)&&on>=0){if(p-on>.12&&h.spots)bands+=`<rect x="${X(on)}" y="0" width="${X(p)-X(on)}" height="72"/>`;on=-1}}
- el.innerHTML=`<svg viewBox="0 0 1000 72" preserveAspectRatio="none" role="img" aria-label="Turning angle over time for body and head"><g class="band">${bands}</g><path class="bd" d="${B}"/><path class="hd" d="${H}"/><line id="now" y1="0" y2="72"/></svg><p><span class="k1">Head</span><span class="k2">Body</span>${bands?'<span>Shaded: eyes on the spot</span>':'<span>No spotting here:<br>they turn together</span>'}</p>`}
+ el.innerHTML=`<svg viewBox="0 0 1000 72" preserveAspectRatio="none" role="img" aria-label="Turning angle over time for body and head"><g class="band">${bands}</g><path class="bd" d="${B}"/><path class="hd" d="${H}"/><line id="now" y1="0" y2="72"/></svg><p><span class="k1">Head</span><span class="k2">Body</span>${bands?'<span>Shaded: eyes on the spot</span>':'<span>No spotting in this turn</span>'}</p>`}
 const heads=(q,p)=>{const g=n=>q[n]?mix(...at(q[n],p)):[0,0,0],yaw=g('yaw')[0],s=g('sp')[0],hd=g('hd')[1],h=heading(Object.assign([],{0:yaw,17:g('ch')[1],20:hd+(spotting(q.fr[0].v[0],yaw)-hd)*s}));h.spots=q.sp.some(k=>k.v[0]);return h};
 
 function start(){cuts++;hold=0;stopAt=0;if(still)p=cur().t.length;else{p=0;play=true}}
@@ -96,7 +96,7 @@ class Dancer{constructor(k){this.k=k;const g=this.g=new T.Group(),b=this.b=new T
  const ar=this.ar=new T.Mesh(new T.ShapeGeometry(p),im);ar.rotation.x=Math.PI/2;ar.position.y=.006;b.add(ar);const arc=this.arc=new T.Group(),am=new T.Mesh(new T.RingGeometry(.5,.514,64,1,Math.PI*.75,Math.PI*1.5),im),hs=new T.Shape();hs.moveTo(-.04,0);hs.lineTo(.04,0);hs.lineTo(0,.09);const hm=new T.Mesh(new T.ShapeGeometry(hs),im);hm.position.set(-.507*Math.SQRT1_2,.507*Math.SQRT1_2,0);hm.rotation.z=-Math.PI/4;arc.add(am,hm);arc.rotation.x=-Math.PI/2;arc.position.y=.007;g.add(arc);
  this.gz=new T.Group();for(let i=0;i<14;i++){const o=new T.Mesh(new T.SphereGeometry(.0065,8,8),im);o.position.set(0,0,.2+i*.05);this.gz.add(o)}
  /* the spot: a target at eye level toward the audience, filled while the eyes are on it */
- const tg=this.tg=new T.Group();tg.add(new T.Mesh(new T.RingGeometry(.05,.062,40),im),this.dot=new T.Mesh(new T.CircleGeometry(.034,32),im));g.add(tg);
+ const tg=this.tg=new T.Group();tg.add(new T.Mesh(new T.RingGeometry(.05,.062,40),im),this.dot=new T.Mesh(new T.CircleGeometry(.034,32),im));tg.visible=false;g.add(tg);
  this.cur=this.off=null;this.cut=0;this.sx='';this.have={}}
  theme(){this.f.draw();this.im.color.set(css('--ink')).convertSRGBToLinear();this.accent.value.set(css('--leg')).convertSRGBToLinear()}
  dress(){const x=sex[this.k];if(this.sx===x)return;this.sx=x;const show=f=>{if(this.sx!==x)return;if(this.fig)this.b.remove(this.fig.g);this.fig=f;this.b.add(f.g);f.head.add(this.gz);this.gz.position.copy(f.eye);this.cur=null;const m=$('msg');if(m)m.remove()};

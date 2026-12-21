@@ -9,6 +9,7 @@ Live: https://github.ekkylab.uk/ballet-body-positions/
 - **Arabesques**: first to fifth, pliée, penchée
 - **Pirouettes en dehors**: from fourth, fifth and second; sur le cou-de-pied, à la seconde, en attitude, en arabesque
 - **Pirouettes en dedans**: from fourth and fifth, en attitude, en arabesque
+- **Traveling turns**: piqué, step-over (lame duck), chaînés, soutenu. The dancer moves over the floor; a dashed arrow shows the path. Balanchine spots the audience, the other version spots the corner ahead
 - **Spotting**: its own drill, and its own steps in every turn that spots. A target shows when the eyes are on the spot, a chart plots head against body, and turns can be single, double or triple
 
 Balanchine style by default. Where the schools differ, "How other schools do it" lists the differences and can put Vaganova or Cecchetti on stage, alone or side by side.
@@ -53,7 +54,7 @@ MOVES.push({
 });
 ```
 
-A new family is one more entry in `FAM`. For a turn, set `turn: 1` and build the body angle with `spin()` (`dir: 1` turns en dedans); the head spots by itself wherever the `sp` track is 1. For versions of one movement, such as front, side and back, set `opts`; for the barre, set `barre: 1`.
+A new family is one more entry in `FAM`. For a turn, set `turn: 1` and build the body angle with `spin()` (`dir: 1` turns en dedans); the head spots by itself wherever the `sp` track is 1. For versions of one movement, such as front, side and back, set `opts`; for the barre, set `barre: 1`. For steps where the weight changes feet, give each foot its own `L`/`R` track of floor points instead of `b`; see `travel()` in `motion.js`.
 
 After changing a script, bump its `?v=` in `index.html` so browsers don't mix old and new files.
 

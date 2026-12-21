@@ -10,8 +10,9 @@
           w  working leg: f5 b5 fifth, 1 first, F S B tendu, T0 to T180 tendu round the floor (0 front, 90 side), F90:.7 bent to 70%, flex couB pasB, F90 S90 B90 in the air at that angle, pas, cou, att, 4 fourth, 4w wide fourth, 2 second
           h  hips over the floor [x,z] metres: BOTH feet, one foot flat (ON), or over the ball of the foot (UP)
           pl plie depth in metres      ri/wr standing/working heel rise in degrees      pe pelvis [pitch, yaw, tilt]
+   Traveling movements replace b with c, pl, L, R, plus the fixed tracks way and spot: see travel() in motion.js.
    e = easing into the frame: s smooth (default), l linear, i speeding up, o slowing down */
-const FAM=[['barre','Barre basics'],['pos','Body positions'],['arab','Arabesques'],['pir','Pirouettes en dehors'],['pid','Pirouettes en dedans']];
+const FAM=[['barre','Barre basics'],['pos','Body positions'],['arab','Arabesques'],['pir','Pirouettes en dehors'],['pid','Pirouettes en dedans'],['trav','Traveling turns']];
 const BOTH=[0,0],ON=[-.05,0],UP=[.055,.03];
 
 /* ---------- Body positions. x = not in every school. leg: F front, S side, B back. */
@@ -252,5 +253,74 @@ barre('developpe','Développé','Draw up, lift, unfold. Slow control instead of 
 barre('grand-battement','Grand battement','A tendu thrown as high as it goes, then controlled all the way down.',['Fifth','Throw','Control down','Close'],[1.4,.6,.9,.6],
  c=>[FIF,'One sweeping movement: brush through tendu and up. Both knees straight'+(c==='B'?', ~the back tips forward only as much as the leg needs.~':', the rest of the body quiet.'),'The accent is on the way down. Resist, landing on the toe in tendu.','Slide the foot back into fifth.'],
  c=>[...open({w:fifth(c)}),{t:1.35,b:{w:c,h:ON,pe:bk(c,[5,-9,-2])},e:'i'},{t:2,b:{w:c+(c==='B'?'88':'108'),pe:bk(c,[21,-13,-6])},ch:bk(c,[5,0,0]),e:'o'},{t:3,b:{w:c,pe:bk(c,[5,-9,-2])},ch:Z3},{t:4,b:{w:fifth(c),h:BOTH,pe:Z3}}],{opts:DIRS,note:GNOTE});
+/* ---------- Traveling turns. Feet and hips are placed on the floor: see travel() in motion.js.
+   way = path, spot = where the eyes go, y = body at the start. Balanchine spots the audience; otherwise the spot is where you are going.
+   A cycle is written once in seconds and then repeated, so a series keeps one speed: steps() gives the first turn a step per
+   phase and every later turn one step. */
+const CORNER='Eyes reach the corner you’re traveling to first and wait for the body. Look at one real point at eye level.';
+const FRONTX='Eyes reach the audience first and wait for the body. In Balanchine the spot is front, even though the path is diagonal.';
+const DASH=' The dashed arrow is the path. The floor slides because the view follows the dancer.';
+/* secs = seconds per phase of the first turn, from = seconds into it where a repeat joins, lead = steps before it */
+const steps=(secs,from,lead)=>{const cum=[0];secs.forEach(x=>cum.push(cum[cum.length-1]+x));const all=cum[cum.length-1];
+ return{turn:all-from,at:(s,j)=>{if(j)return lead+secs.length+j-1+(s-from)/(all-from);let i=0;while(i<secs.length-1&&s>cum[i+1])i++;return lead+i+(s-cum[i])/secs[i]}}};
+/* every key of every track, in time order */
+const lane=F=>{const by=F.map((k,i)=>[k,i]).sort((a,b)=>a[0].t-b[0].t||a[1]-b[1]).map(a=>a[0]);return by};
+const trav=(id,n,g,t,o)=>MOVES.push({id,fam:'trav',n,g,turn:1,t:more(t,'Turn #'),...o});
+
+/* Piqué en dedans, to the left: step onto the left foot, right foot behind the knee. y = body, spot, way in degrees */
+const PQ=[.7,.95,1.1,.45,.6],PQS=steps(PQ,.35,1);
+function pique(o,n){const y=o.y,F=[{t:0,way:45,spot:o.spot,dir:1,fr:o.spot,yaw:y,pe:Z3,ch:Z3,hd:[0,o.spot-y,0],sp:0,pl:0,c:[0,0],R:{g:[0,0],ri:0},L:{w:'F'},ar:'bas',al:'bas'},{t:.4,ar:'first',al:'first'},{t:.5,sp:0},{t:1,yaw:y,pl:0,c:[0,0],R:{g:[0,0],ri:0},L:{w:'F'},ar:'sec',al:'first',sp:1}];
+ let q=[0,0];for(let j=0;j<n;j++){const T=s=>PQS.at(s,j),Y=y+360*j,P=[q[0]+.62,o.off],N=[P[0]-.03,P[1]-.13],A={g:q,ri:0},air={pl:.11};
+  F.push({t:T(.35),L:{w:'F36',...air},pl:.11,yaw:Y},{t:T(.7),L:{w:o.rond,...air},pl:.11,c:q,R:A,yaw:Y+5,ar:'sec',al:'first',e:'s'},
+   {t:T(1.1),c:[q[0]+.17,q[1]*.7+P[1]*.3],e:'i'},{t:T(1.1),L:{g:P,ri:56},R:{g:q,ri:48},yaw:Y+22,e:'i'},{t:T(1.04),pl:0},{t:T(1.2),al:'sec',ar:'sec',e:'o'},{t:T(1.6),c:P,e:'s'},{t:T(1.65),R:{w:'pasB',ri:56},L:{g:P,ri:56},ar:o.arm,al:o.arm,yaw:Y+100,e:'l'},
+   {t:T(2.75),yaw:Y+285,R:{w:'pasB',ri:56},e:'l'},{t:T(3.1),R:{w:'couB',ri:56},L:{g:P,ri:56},yaw:Y+340,pl:0,c:P,ar:o.arm,al:o.arm,e:'l'},
+   {t:T(3.45),R:{g:N,ri:0},L:{g:P,ri:40},c:[P[0]-.01,P[1]-.05],pl:.03,e:'s'},{t:T(3.8),L:{w:'F36',...air},R:{g:N,ri:0},c:N,pl:.11,yaw:Y+360,ar:'sec',al:'first',e:'o'});q=N}
+ const E=5+n;F.push({t:E+.5,L:{g:[q[0]+.62,q[1]+.08],ri:0},R:{g:q,ri:10},c:[q[0]+.25,q[1]],pl:.04,e:'s'},{t:E+1,L:{g:[q[0]+.62,q[1]+.08],ri:0},R:{g:q,ri:36},c:[q[0]+.55,q[1]+.07],pl:0,yaw:y+360*n,ar:'open',al:'open',e:'o'});return lane(F)}
+const PQT=['Prepare','Leg opens','Step up','Whip','Arrive','Come down','Finish'],PQF='~Step out onto the {s} foot in a small lunge, back leg stretched, and hold.~';
+trav('pique-turn','Piqué turn','You step straight up onto a straight leg and turn on it, down a diagonal. En dedans: you turn toward the leg you stepped on.',PQT,{again:6,
+ d:n=>[1.3,...PQ,...Array(n-1).fill(PQS.turn),1.1],note:{b:'Steps follow Grant and Boston Ballet’s Larissa Ponomarenko; the spot and the path follow Schorer.'+DASH},
+ s:{b:{x:more(['Stand on the {w} leg, {s} foot pointed in front. ~{s} arm rounded in front, {w} arm in second.~ Body faces front, not the corner.','Good plié, weight over the {w} leg. The {s} leg opens from front toward the diagonal. Don’t cut that small rond de jambe short.','Push off and step onto a straight {s} leg, at full height at once. Hips travel over in one smooth movement. The {w} foot goes just above the back of the {s} knee.',WHIP,FRONTX+' The {w} toe stays on the leg as long as possible as it slides down.','Land on the {w} foot in plié under you, {s} leg already out in front for the next one.',PQF],'Same again: plié, step, whip, arrive. The body finds front each time while the foot keeps to the diagonal.'),k:(a,n)=>pique({y:0,spot:0,off:0,rond:'A42@34',arm:'cross'},n)},
+  v:{x:more(['Stand on the {w} leg, {s} foot pointed in front, facing the corner you’ll travel to. ~{s} arm rounded in front, {w} arm in second.~','Demi-plié on the {w} leg as the {s} leg extends low off the floor and opens slightly to the side.','Step directly onto the {s} foot, on pointe or demi-pointe, knee straight. The {w} foot goes behind the {s} knee, or lower, behind the ankle.','The body turns first; the eyes hold the corner as long as the neck allows, then the head snaps round.',CORNER,'Fall onto the {w} foot in demi-plié, close under you, {s} leg extended low in front.',PQF],'Same again, eyes back to the same corner every time.'),k:(a,n)=>pique({y:45,spot:45,off:.1,rond:'A18@34',arm:'first'},n)}}});
+
+/* Step-over turn, to the right: fall onto the right foot, left foot crosses in front and takes the weight */
+const SO=[.75,1.05,1.1,.75],SOS=steps(SO,.35,1);
+function stepover(o,n){const y=o.y,F=[{t:0,way:-45,spot:o.spot,dir:-1,fr:o.spot,yaw:y,pe:Z3,ch:Z3,hd:[0,o.spot-y,0],sp:0,pl:0,c:[0,0],L:{g:[0,0],ri:0},R:{w:'F'},ar:'bas',al:'bas'},{t:.4,ar:'first',al:'first'},{t:.5,sp:0},{t:1,yaw:y,pl:0,c:[0,0],L:{g:[0,0],ri:0},R:{w:'F'},ar:'first',al:'sec',sp:1},
+  {t:1.45,R:{g:[.55,0],ri:0},L:{g:[0,0],ri:25},c:[.24,0],pl:.03,e:'i'},{t:1.75,pl:.11,c:[.55,0],e:'o'}];
+ let q=[.55,0];for(let j=0;j<n;j++){const T=s=>SOS.at(s,j),Y=y-360*j,P=[q[0]+.42,.03],N=[P[0]+.42,0],air={pl:.11};
+  F.push({t:T(.75),L:{w:'S36',...air},R:{g:q,ri:0},c:q,pl:.11,yaw:Y,ar:'first',al:'sec',e:'o'},{t:T(1),L:{w:'A48@30',...air},yaw:Y-12,ar:'sec',e:'i'},
+   {t:T(1.27),c:[q[0]+.1,.01],e:'i'},{t:T(1.27),L:{g:P,ri:56},R:{g:q,ri:48},yaw:Y-45,e:'l'},{t:T(1.21),pl:0},{t:T(1.7),c:P,e:'s'},{t:T(1.8),R:{w:'pas',ri:56},L:{g:P,ri:56},yaw:Y-115,ar:o.arm,al:o.arm,e:'l'},
+   {t:T(2.9),yaw:o.spot-285-360*j,R:{w:'pas',ri:56},L:{g:P,ri:56},c:P,pl:0,ar:o.arm,al:o.arm,e:'l'},{t:T(3.3),R:{g:N,ri:0},L:{g:P,ri:40},c:[P[0]+.18,.02],pl:.03,e:'s'},{t:T(3.65),L:{w:'S36',...air},R:{g:N,ri:0},c:N,pl:.11,yaw:Y-360,ar:'first',al:'sec',e:'o'});q=N}
+ const E=4+n+.0;F.push({t:E+.6,L:{g:[q[0]-.6,.1],ri:36},R:{g:q,ri:0},c:[q[0]-.05,0],pl:.02,e:'s'},{t:E+1,L:{g:[q[0]-.6,.1],ri:36},R:{g:q,ri:0},c:[q[0]-.05,0],pl:0,yaw:y-360*n,ar:'open',al:'open',e:'o'});return lane(F)}
+const SOT=['Prepare','Fall','Step over','Whip','Come down','Finish'],SOF='~Stay on the {w} leg in plié, place the {s} foot stretched behind, arms open.~';
+trav('step-over-turn','Step-over turn','Also called a lame duck, or piqué en dehors. You cross one foot in front of the other and turn away from it.',SOT,{again:5,
+ d:n=>[1.3,...SO,...Array(n-1).fill(SOS.turn),1.1],note:{b:'Steps follow Grant’s piqué tour en dehors. I found no Balanchine source for this turn; only the front spot comes from his general rule for traveling turns.'+DASH},
+ s:{b:{x:more(['Stand on the {s} leg, {w} foot pointed in front. ~{w} arm rounded in front, {s} arm in second.~','Fall onto the {w} foot in demi-plié, traveling down the diagonal. The {s} leg extends low to the side.','Bring the {s} leg across in front and step directly onto a straight leg. The {w} foot comes up to the front of the {s} knee.','Turn away from the {s} leg. '+WHIP,'Eyes reach the audience first. Fall onto the {w} foot in plié as the body arrives, {s} leg opening to the side again.',SOF],'Same again: fall, cross, up, whip. It has a down-up lilt; ~keep the up as long as the down.~'),k:(a,n)=>stepover({y:8,spot:0,arm:'cross'},n)},
+  v:{x:more(['Stand on the {s} leg, {w} foot pointed in front. ~{w} arm rounded in front, {s} arm in second.~','Fall onto the {w} foot in demi-plié, traveling toward the corner. The {s} leg extends to second, at half height.','Bring the {s} leg across in front and step directly onto pointe or demi-pointe. The {w} foot goes to the front of the {s} knee, or the front of the ankle.','The eyes hold the corner you’re traveling to, then the head snaps round.',CORNER+' Fall onto the {w} foot in demi-plié, {s} leg opening to second.',SOF],'Same again, eyes back to the same corner every time.'),k:(a,n)=>stepover({y:-12,spot:-45,arm:'first'},n)}}});
+
+/* Chaînés, to the right: half a turn on each foot */
+const CH=[.6,1,1.09],CHS=steps(CH,.6,1);
+function chaines(o,n){const y=o.y,H=.2,F=[{t:0,way:-45,spot:o.spot,dir:-1,fr:o.spot,yaw:y,pe:Z3,ch:Z3,hd:[0,o.spot-y,0],sp:0,pl:0,c:[.12,0],L:{g:[0,0],ri:0},R:{g:[.25,0],ri:0},ar:'bas',al:'bas'},{t:.35,ar:'first',al:'first',L:{g:[0,0],ri:0},R:{g:[.25,0],ri:0},pl:0,c:[.12,0]},{t:.4,sp:0},{t:1,yaw:y,pl:.09,c:[0,0],L:{g:[0,0],ri:0},R:{w:'S',pl:.09},ar:'first',al:'sec',sp:1},
+  {t:1.55,yaw:y,c:[.13,0],R:{g:[.34,0],ri:54},pl:0,e:'s'},{t:1.7,L:{g:[0,0],ri:54},e:'s'},{t:2,yaw:y-25,pl:0,c:[.31,0],ar:'sec',al:'sec',e:'i'}];
+ for(let j=0;j<n;j++){const b=.34+2*H*j,Y=y-360*j,h=j?2.18/2:1,T=j?u=>3+j+u/2:u=>2+u,E=j?0:25;
+  /* u: 0 to 1 on the right foot, 1 to 2 on the left */
+  F.push({t:T(.08),...(j?{L:{g:[b-H,0],ri:54}}:{}),R:{g:[b,0],ri:54}},{t:T(.5),ar:o.arm,al:o.arm},{t:T(.94),L:{g:[b+H,0],ri:54,bow:.13,up:.03}},{t:T(1),yaw:Y-180,c:[b+H/2,0],e:'l'},{t:T(1.08),R:{g:[b,0],ri:54},L:{g:[b+H,0],ri:54}},
+   {t:T(1.94),R:{g:[b+2*H,0],ri:54,bow:.13,up:.03}},{t:T(2),yaw:Y-360,c:[b+H*1.5,0],pl:0,ar:o.arm,al:o.arm,L:{g:[b+H,0],ri:54},R:{g:[b+2*H,0],ri:54},e:'l'})}
+ const e=.34+2*H*n,E=3+n;F.push({t:E+.45,R:{g:[e+.42,0],ri:0,up:.03},L:{g:[e-H,0],ri:50},pl:.02,c:[e+.12,0],e:'s'},{t:E+1,yaw:y-360*n-(45+y)*.8,R:{g:[e+.42,0],ri:0},L:{g:[e-H,0],ri:36},c:[e+.36,0],pl:0,ar:'open',al:'open',e:'o'});return lane(F)}
+const CHN='Berman (Marin Dance Theatre), Sales (Joffrey) and Kuranaga (Boston Ballet) for the technique; Schorer for the front spot.'+DASH;
+trav('chaines','Chaînés','A chain of quick turns: half a turn on each foot, in a straight line, both legs straight and up the whole way.',['Prepare','Step out','First half','Second half','Finish'],{again:4,
+ d:n=>[1.4,...CH,...Array(n-1).fill(2.18),1.2],note:{b:CHN+' Shown slowly: real ones are as quick as you can keep even.'},
+ s:{b:{x:more(['First position, then plié on the {s} leg with the {w} foot pointed down the diagonal.','Step up onto the {w} foot. ~Arms open~, then close to a rounded first that’s smaller than usual: a big circle throws you off.','Half a turn on the {w} foot. The {s} foot steps past it, close. Pull the back round fast; that’s what makes chaînés quick. Eyes stay front until the neck runs out, then whip.','Half a turn on the {s} foot. Heels stay together and the legs feel connected: letting the feet drift apart is how you lose control. Eyes are front before the body.','Deep plié after the last one, to put on the brakes.'],'Same again. Small steps, even halves, one whip per full turn. Energy goes up, not just along.'),k:(a,n)=>chaines({y:40,spot:0,arm:'cross'},n)},
+  v:{x:more(['First position, then plié on the {s} leg with the {w} foot pointed toward the corner.','Step up onto the {w} foot, on pointe or demi-pointe. ~Arms open, then close to first.~','Half a turn on the {w} foot, the {s} foot stepping forward along the line. Eyes hold the corner as long as they can.','Half a turn on the {s} foot, feet very close together in first. Eyes find the corner again before the body.','~Demi-plié to stop, arms open.~'],'Same again, as quickly and evenly as possible, one snap of the head per full turn.'),k:(a,n)=>chaines({y:28,spot:-45,arm:'first'},n)}}});
+
+/* Soutenu en dedans, to the left: both feet planted for the whole second half */
+const ST=[.8,1,.85,.5,.8],STS=steps(ST,0,1);
+function soutenu(n){const B5=[-.08,-.19],X=[-.1,.01],F=[{t:0,way:0,spot:0,dir:1,fr:0,yaw:0,pe:Z3,ch:Z3,hd:Z3,sp:0,pl:0,c:[-.04,-.09],L:{g:[0,0],ri:0},R:{g:B5,ri:0},ar:'bas',al:'bas'},{t:.5,ar:'first',al:'first',sp:0},{t:1,yaw:0,pl:0,c:[-.04,-.09],L:{g:[0,0],ri:0},R:{g:B5,ri:0},ar:'first',al:'first',sp:1}];
+ for(let j=0;j<n;j++){const T=s=>STS.at(s,j),Y=360*j;
+  F.push({t:T(.12),R:{g:B5,ri:15},c:[-.02,-.05]},{t:T(.8),yaw:Y,c:[0,0],pl:.11,L:{g:[0,0],ri:0},R:{w:'S',pl:.11},ar:'sec',al:'sec'},{t:T(1.5),L:{g:[0,0],ri:54},pl:0,c:[0,0],e:'o'},{t:T(1.65),R:{g:X,ri:54},ar:'first',al:'first'},{t:T(1.8),yaw:Y+150,c:[-.05,.005],e:'i'},
+   {t:T(2.65),yaw:Y+285,e:'l'},{t:T(3.15),yaw:Y+360,L:{g:[0,0],ri:54},R:{g:X,ri:54},c:[-.05,.005],pl:0,ar:'first',al:'first',e:'o'},{t:T(3.95),L:{g:[0,0],ri:0},R:{g:B5,ri:0,up:0},c:[-.04,-.09],pl:.1,ar:'bas',al:'bas'})}
+ const E=5+n;F.push({t:E+1,yaw:360*n,pl:0,c:[-.04,-.09],L:{g:[0,0],ri:0},R:{g:B5,ri:0},ar:'bas',al:'bas'});return lane(F)}
+trav('soutenu-turn','Soutenu turn','Both feet share the turn: draw them together, rise, and unwind. The usual link between other traveling turns, though it barely moves itself.',['Fifth','Slide out','Draw in','Whip','Arrive','Lower','Finish'],{again:6,
+ d:n=>[1.2,...ST,...Array(n-1).fill(STS.turn),.9],note:{b:'From Grant, the Russian School’s assemblé soutenu en tournant en dedans. I found no Balanchine source for it. Arms are inferred.'},
+ s:{b:{x:more(['Fifth, {s} foot front.','Bend the {s} knee while the {w} foot slides out to the side, pointed on the floor. ~Arms open to second.~','Draw the {w} foot into fifth front as you rise, already turning toward the {s} side, until your back is to the audience. ~Arms close to first, legs squeezed together.~','Both feet stay down and the body unwinds over them. Head leaves last, then whips.',EYES+' The feet have swapped: {s} foot is in front again.','Lower the heels into demi-plié in fifth.','Straighten.'],'Same again from the demi-plié.'),k:(a,n)=>soutenu(n)}}});
 /* library order follows FAM */
 MOVES.sort((a,b)=>FAM.findIndex(f=>f[0]===a.fam)-FAM.findIndex(f=>f[0]===b.fam));

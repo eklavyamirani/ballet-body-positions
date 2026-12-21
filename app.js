@@ -44,14 +44,14 @@ const side=()=>mv.barre?(left?90:-90):90,rest=()=>mv.barre?(left?42:-42):0;
 function tools(){
  const near=(a,e)=>Math.abs(azT-a)<1&&Math.abs(elT-e)<1;
  const b=(id,n,on)=>`<button id="${id}" aria-pressed="${on}">${n}</button>`;
- $('views').innerHTML=b('vf','Audience',near(0,11))+b('vs','Side',near(side(),11))+b('vb','Behind',near(180,11))+b('vt','Above',near(0,78))+(mv.air?b('air','Leg in the air',air):'')+b('left','Left leg',left)+b('gd','Guides',guides)+b('slow','Slow',slow)+(mv.turn?b('close','Close-up',close)+`<span class="row" role="group" aria-label="Number of turns">${[1,2,3].map(n=>`<button id="n${n}" aria-pressed="${n===turns}">${n} turn${n>1?'s':''}</button>`).join('')}</span>`:'');
+ $('views').innerHTML=b('vf','Audience',near(0,11))+b('vs','Side',near(side(),11))+b('vb','Behind',near(180,11))+b('vt','Above',near(0,78))+(mv.air?b('air','Leg in the air',air):'')+b('left',mv.fam==='trav'?'Other side':'Left leg',left)+b('gd','Guides',guides)+b('slow','Slow',slow)+(mv.turn?b('close','Close-up',close)+`<span class="row" role="group" aria-label="Number of turns">${[1,2,3].map(n=>`<button id="n${n}" aria-pressed="${n===turns}">${n} turn${n>1?'s':''}</button>`).join('')}</span>`:'');
  const o=$('opts');o.hidden=!mv.opts;o.innerHTML=mv.opts?mv.opts.map(x=>`<button id="o${x[0]}" data-o="${x[0]}" aria-pressed="${x===optOf()}">${x[1]}</button>`).join(''):''}
 /* spotting chart: how far the body and the face have turned, against time. Body is a ramp, a spotting head is a staircase. */
-function chart(){const el=$('spot');el.hidden=!mv.turn;if(!mv.turn)return;const N=cur().t.length,q=seqs(shown()[0]),A=360*cur().n+(mv.id==='dedans-arabesque'?90:20),X=p=>p/N*1000,dir=q.dir?q.dir[0].v[0]:-1,Y=a=>66-(a*dir+50)/(A+50)*60;let B='',H='',bands='',on=-1;
+function chart(){const el=$('spot');el.hidden=!mv.turn;if(!mv.turn)return;const N=cur().t.length,q=seqs(shown()[0]),X=p=>p/N*1000,dir=fixed(q,'dir',-1),A=Math.max(...q.yaw.map(k=>k.v[0]*dir))+12,Y=a=>66-(a*dir+50)/(A+50)*60;let B='',H='',bands='',on=-1;
  for(let i=0;i<=N*40;i++){const p=i/40,h=heads(q,p),c=i?'L':'M';B+=c+X(p).toFixed(1)+' '+Y(h.body).toFixed(1);H+=c+X(p).toFixed(1)+' '+Y(h.head).toFixed(1);
   if(h.locked&&on<0)on=p;if((!h.locked||i===N*40)&&on>=0){if(p-on>.12&&h.spots)bands+=`<rect x="${X(on)}" y="0" width="${X(p)-X(on)}" height="72"/>`;on=-1}}
- el.innerHTML=`<svg viewBox="0 0 1000 72" preserveAspectRatio="none" role="img" aria-label="Turning angle over time for body and head"><g class="band">${bands}</g><path class="bd" d="${B}"/><path class="hd" d="${H}"/><line id="now" y1="0" y2="72"/></svg><p><span class="k1">Head</span><span class="k2">Body</span>${bands?'<span>Shaded: eyes on the spot</span>':'<span>No spotting in this turn</span>'}</p>`}
-const heads=(q,p)=>{const g=n=>q[n]?mix(...at(q[n],p)):[0,0,0],yaw=g('yaw')[0],s=g('sp')[0],hd=g('hd')[1],h=heading(Object.assign([],{0:yaw,17:g('ch')[1],20:hd+(spotting(q.fr[0].v[0],yaw,q.dir?q.dir[0].v[0]:-1)-hd)*s}));h.spots=q.sp.some(k=>k.v[0]);return h};
+ el.innerHTML=`<svg viewBox="0 0 1000 72" preserveAspectRatio="none" role="img" aria-label="Turning angle over time for body and head"><g class="band">${bands}</g><path class="bd" d="${B}"/><path class="hd" d="${H}"/><line id="now" y1="0" y2="72"/></svg><p><span class="k1">Head</span><span class="k2">Body</span>${bands?'<span>Shaded: spotting</span>':'<span>No spotting in this turn</span>'}</p>`}
+const heads=(q,p)=>{const g=n=>q[n]?mix(...at(q[n],p)):[0,0,0],yaw=g('yaw')[0],s=g('sp')[0],hd=g('hd')[1],h=heading(Object.assign([],{0:yaw,17:g('ch')[1],20:hd+(neck(q,yaw)-hd)*s}),fixed(q,'spot',0));h.spots=q.sp.some(k=>k.v[0]);return h};
 
 function start(){cuts++;hold=0;stopAt=0;if(still)p=cur().t.length;else{p=0;play=true}}
 function go(id){const m=find(id);if(!m)return;if(m.close)close=true;else if(mv.close)close=false;const was=mv.barre;mv=m;if(was!==m.barre){azT=rest();elT=11}start();text();tools()}
@@ -89,12 +89,16 @@ Object.assign(sun.shadow.camera,{left:-2.3,right:2.3,top:1.9,bottom:-1.9,near:2,
 function floor(kind){const s=1024,c=document.createElement('canvas');c.width=c.height=s;const tx=new T.CanvasTexture(c);tx.anisotropy=8;tx.encoding=T.sRGBEncoding;
  const m=new T.Mesh(new T.PlaneGeometry(2.02,2.02),new T.MeshBasicMaterial({map:tx,toneMapped:false}));m.rotation.x=-Math.PI/2;
  m.draw=(k=kind)=>{const g=c.getContext('2d'),ink=css('--ink');g.fillStyle=css('--mat');g.fillRect(0,0,s,s);g.strokeStyle=ink;g.lineWidth=4;g.globalAlpha=.45;
-  g.beginPath();g.rect(90,90,844,844);g.moveTo(90,90);g.lineTo(934,934);g.moveTo(934,90);g.lineTo(90,934);g.stroke();g.globalAlpha=1;
+  if(!m.tv){g.beginPath();g.rect(90,90,844,844);g.moveTo(90,90);g.lineTo(934,934);g.moveTo(934,90);g.lineTo(90,934);g.stroke()}g.globalAlpha=1;
   g.fillStyle=ink;g.font='600 58px "Instrument Sans",sans-serif';g.textAlign='center';g.textBaseline='middle';
   const word=(t,x,y)=>{g.save();g.translate(x,y);g.scale(1,1.7);g.fillText(t,0,0);g.restore()};
   const N={v:{1:[1,2],2:[0,2],3:[0,1],4:[0,0],5:[1,0],6:[2,0],7:[2,1],8:[2,2]},c:{1:[0,2],2:[2,2],3:[2,0],4:[0,0],5:[1,2],6:[2,1],7:[1,0],8:[0,1]},b:{}}[k];
   for(const i in N){const[x,y]=N[i];if(i===(k==='v'?'1':'5'))continue;word(i,46+x*466,46+y*466)}
   word('Audience'+(k==='v'?' (1)':k==='c'?' (5)':''),512,972);tx.needsUpdate=true};return m}
+const CELL=.4;
+function grid(){const c=document.createElement('canvas');c.width=c.height=256;const tx=new T.CanvasTexture(c);tx.wrapS=tx.wrapT=T.RepeatWrapping;tx.repeat.set(1.68/CELL,1.68/CELL);tx.anisotropy=8;tx.encoding=T.sRGBEncoding;
+ const m=new T.Mesh(new T.PlaneGeometry(1.68,1.68),new T.MeshBasicMaterial({map:tx,transparent:true,toneMapped:false,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.y=.001;m.visible=false;
+ m.draw=()=>{const g=c.getContext('2d');g.clearRect(0,0,256,256);g.strokeStyle=css('--ink');g.globalAlpha=.4;g.lineWidth=5;g.strokeRect(0,0,256,256);tx.needsUpdate=true};return m}
 const probe=document.createElement('i');probe.hidden=true;document.body.append(probe);
 const css=n=>{probe.style.color=`var(${n})`;return getComputedStyle(probe).color};
 
@@ -102,24 +106,28 @@ class Dancer{constructor(k){this.k=k;const g=this.g=new T.Group(),b=this.b=new T
  const sh=new T.Mesh(new T.PlaneGeometry(2.02,2.02),new T.ShadowMaterial({opacity:.3,color:0x2a0010}));sh.rotation.x=-Math.PI/2;sh.position.y=.002;sh.receiveShadow=true;g.add(sh);
  const im=this.im=new T.MeshBasicMaterial({toneMapped:false,side:T.DoubleSide}),p=new T.Shape();p.moveTo(-.014,.28);p.lineTo(-.014,.8);p.lineTo(-.055,.8);p.lineTo(0,.92);p.lineTo(.055,.8);p.lineTo(.014,.8);p.lineTo(.014,.28);
  const ar=this.ar=new T.Mesh(new T.ShapeGeometry(p),im);ar.rotation.x=Math.PI/2;ar.position.y=.006;b.add(ar);const arc=this.arc=new T.Group(),am=new T.Mesh(new T.RingGeometry(.5,.514,64,1,Math.PI*.75,Math.PI*1.5),im),hs=new T.Shape();hs.moveTo(-.04,0);hs.lineTo(.04,0);hs.lineTo(0,.09);const hm=new T.Mesh(new T.ShapeGeometry(hs),im);hm.position.set(-.507*Math.SQRT1_2,.507*Math.SQRT1_2,0);hm.rotation.z=-Math.PI/4;arc.add(am,hm);arc.rotation.x=-Math.PI/2;arc.position.y=.007;g.add(arc);
+ /* travel: a grid that slides under the dancer, and a dashed arrow along the path */
+ const way=this.way=new T.Group(),wm=(w,h,y)=>{const m=new T.Mesh(new T.PlaneGeometry(w,h),im);m.position.y=y;way.add(m)};for(let i=0;i<13;i++)wm(.026,.075,-(-.92+i*.13));const wh=new T.Shape();wh.moveTo(-.075,-.72);wh.lineTo(.075,-.72);wh.lineTo(0,-.93);way.add(new T.Mesh(new T.ShapeGeometry(wh),im));way.rotation.x=-Math.PI/2;way.position.y=.005;way.visible=false;g.add(way);
+ this.grid=grid();g.add(this.grid);
  this.gz=new T.Group();for(let i=0;i<14;i++){const o=new T.Mesh(new T.SphereGeometry(.0065,8,8),im);o.position.set(0,0,.2+i*.05);this.gz.add(o)}
  const wood=new T.MeshStandardMaterial({color:lin('#b98555'),roughness:.55}),rl=this.rail=new T.Group(),bar=(r,l,x,z,up)=>{const m=new T.Mesh(new T.CylinderGeometry(r,r,l,20),wood);if(!up)m.rotation.x=Math.PI/2;m.position.set(x,0,z);m.castShadow=true;rl.add(m)};
  bar(.019,1.9,0,0);bar(.016,1,0,-.8,1);bar(.016,1,0,.8,1);rl.visible=false;b.add(rl);
  /* the spot: a target at eye level toward the audience, filled while the eyes are on it */
  const tg=this.tg=new T.Group();tg.add(new T.Mesh(new T.RingGeometry(.05,.062,40),im),this.dot=new T.Mesh(new T.CircleGeometry(.034,32),im));tg.visible=false;g.add(tg);
  this.cur=this.off=null;this.cut=0;this.sx='';this.have={}}
- theme(){this.f.draw();this.im.color.set(css('--ink')).convertSRGBToLinear();this.accent.value.set(css('--leg')).convertSRGBToLinear()}
+ theme(){this.f.draw();this.grid.draw();this.im.color.set(css('--ink')).convertSRGBToLinear();this.accent.value.set(css('--leg')).convertSRGBToLinear()}
  dress(){const x=sex[this.k];if(this.sx===x)return;this.sx=x;const show=f=>{if(this.sx!==x)return;if(this.fig)this.b.remove(this.fig.g);this.fig=f;this.b.add(f.g);f.head.add(this.gz);this.gz.position.copy(f.eye);this.cur=null;const m=$('msg');if(m)m.remove()};
   if(this.have[x])return show(this.have[x]);
   figure(this.k,x,this.accent).then(f=>show(this.have[x]=f)).catch(e=>{console.error(e);this.sx='';const m=$('msg');if(m){m.textContent='The dancers didn’t load. Reload the page to try again.';this.sx=x}else{sex[this.k]=x==='f'?'m':'f';text();this.sx=sex[this.k]}})}
  /* jumps (new movement, replay, step click) ease out as a fading offset, so playback itself is never smoothed */
- update(dt){this.dress();const f=this.fig;this.ar.visible=guides;this.rail.visible=!!(mv.barre&&f);if(this.rail.visible){const[x,y,z]=rail(f);this.rail.position.set(x,0,z);this.rail.children.forEach((o,i)=>{if(!i)o.position.y=y;else{o.scale.y=y;o.position.y=y/2}})}this.arc.visible=guides&&!!mv.turn;this.arc.scale.x=(left?-1:1)*(mv.fam==='pid'?-1:1);if(!f)return;const t=sample(f,seqs(this.k),p),c0=this.cur;
-  if(this.cut!==cuts){this.cut=cuts;this.off=c0&&!still?c0.map((x,i)=>x-t[i]):null;if(this.off)this.off[0]-=Math.round(this.off[0]/360)*360}
+ update(dt){this.dress();const f=this.fig;this.ar.visible=guides;this.rail.visible=!!(mv.barre&&f);if(this.rail.visible){const[x,y,z]=rail(f);this.rail.position.set(x,0,z);this.rail.children.forEach((o,i)=>{if(!i)o.position.y=y;else{o.scale.y=y;o.position.y=y/2}})}const tv=mv.fam==='trav',Q0=mv.turn&&seqs(this.k),sg=left?-1:1;this.arc.visible=guides&&!!mv.turn&&!tv;this.arc.scale.x=sg*(mv.fam==='pid'?-1:1);this.way.visible=guides&&tv&&mv.id!=='soutenu-turn';this.grid.visible=tv;if(this.f.tv!==tv){this.f.tv=tv;this.f.draw()}if(tv)this.way.rotation.z=fixed(Q0,'way',0)*R*sg;if(!f)return;const t=sample(f,seqs(this.k),p),c0=this.cur;
+  if(this.cut!==cuts){this.cut=cuts;this.off=c0&&!still?c0.map((x,i)=>x-t[i]):null;if(this.off){this.off[0]-=Math.round(this.off[0]/360)*360;this.off[68]=this.off[69]=0}}
   if(this.off){const k=Math.exp(-dt*8);this.off=this.off.map(x=>x*k);if(Math.max(...this.off.map(Math.abs))<.002)this.off=null}
   const c=this.cur=this.off?t.map((x,i)=>x+this.off[i]):t,piv=apply(f,c,this.k==='b',mv.barre),yaw=c[0]*R*(left?-1:1);
-  this.b.rotation.y=yaw;this.b.scale.x=left?-1:1;this.b.position.set(left?-piv.x:piv.x,0,piv.z).applyAxisAngle(V(0,1,0),yaw).negate();
-  this.g.updateMatrixWorld();const h=heading(c),spots=mv.turn&&seqs(this.k).sp.some(k=>k.v[0]),e=this.gz.matrixWorld.elements,side=Math.abs(Math.sin(az*R))>.35||el>40;
-  this.tg.visible=guides&&!!spots&&side;this.tg.position.set(0,e[13]-this.g.position.y,1.02-.42*zm);this.tg.rotation.set(-el*R,az*R,0,'YXZ');this.dot.visible=h.locked;
+  this.b.rotation.y=yaw;this.b.scale.x=left?-1:1;this.b.position.set(left?-piv.x:piv.x,0,piv.z);if(c[58]!==1)this.b.position.applyAxisAngle(V(0,1,0),yaw);this.b.position.negate();if(c[58]&&c[58]!==1)this.b.position.lerp(V(c[66]*sg,0,c[67]),c[58]);
+  if(tv)this.grid.material.map.offset.set(c[68]*sg/CELL%1,-c[69]/CELL%1);
+  this.g.updateMatrixWorld();const so=mv.turn?fixed(seqs(this.k),'spot',0):0,h=heading(c,so),spots=mv.turn&&seqs(this.k).sp.some(k=>k.v[0]),e=this.gz.matrixWorld.elements,side=Math.abs(Math.sin((az-so*sg)*R))>.35||el>40;
+  this.tg.visible=guides&&!!spots&&side;{const d=1.02-.42*zm;this.tg.position.set(Math.sin(so*R)*sg*d,e[13]-this.g.position.y,Math.cos(so*R)*d)}this.tg.rotation.set(-el*R,az*R,0,'YXZ');this.dot.visible=h.locked;
   const far=spots&&h.locked&&side;this.gz.children.forEach((o,i)=>o.visible=i<(far&&zm<.5?14:7));this.gz.visible=guides&&(!spots||h.locked||p<2)&&(e[9]*Math.sin(el*R)+e[10]*Math.cos(el*R))/Math.hypot(e[8],e[9],e[10])<.86}}
 const ds={v:new Dancer('v'),b:new Dancer('b'),c:new Dancer('c')};
 const theme=()=>{for(const k in ds)ds[k].theme()};theme();

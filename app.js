@@ -10,12 +10,13 @@ const sex={v:'m',b:'f',c:'f'};
 try{Object.assign(sex,JSON.parse(localStorage.getItem('ballet-figures')||'{}'))}catch(e){}
 
 /* a movement at the chosen number of turns: step titles, seconds per step, text */
-let T5={};const cur=()=>{const k=mv.id+turns;if(T5.k!==k){const n=mv.turn?turns:1,x=a=>mv.turn?again(a,mv.again,n):a;T5={k,n,t:x(mv.t),d:mv.turn?mv.d(n):mv.d,x:s=>x(mv.s[s].x)}}return T5};
+const pick={},optOf=()=>mv.opts&&(mv.opts.find(o=>o[0]===pick[mv.opts[0][0]])||mv.opts[0]);
+let T5={};const cur=()=>{const o=optOf(),c=o&&o[0],get=q=>typeof q==='function'?q(c):q,k=mv.id+turns+c;if(T5.k!==k){const n=mv.turn?turns:1,x=a=>mv.turn?again(a,mv.again,n):get(a);T5={k,n,c,word:o&&o[2],t:x(mv.t),d:mv.turn?mv.d(n):mv.d,x:s=>x(mv.s[s].x)}}return T5};
 /* ---------- Text */
 const one=()=>mv.s[sty]?sty:mv.s.b?'b':Object.keys(mv.s)[0];
 const shown=()=>cmp&&mv.s.b&&one()!=='b'?['b',one()]:[one()];
-const cache={};const seqs=k=>{const q=mv.s[k]?k:one(),id=mv.id+q+(mv.air&&air)+cur().n;return cache[id]=cache[id]||sequence(mv.s[q].k(mv.air&&air,cur().n))};
-const say=t=>t.replace(/\{w\}/g,left?'left':'right').replace(/\{s\}/g,left?'right':'left').replace(/(^|[.:] )(~?)([a-z])/g,(m,a,b,c)=>a.startsWith(':')?m:a+b+c.toUpperCase()).replace(/~(.+?)~/g,'<u>$1</u>');
+const cache={};const seqs=k=>{const q=mv.s[k]?k:one(),id=mv.id+q+(mv.air&&air)+cur().n+cur().c;return cache[id]=cache[id]||sequence(mv.s[q].k(mv.air&&air,cur().n,cur().c))};
+const say=t=>t.replace(/\{d\}/g,cur().word).replace(/\{f\}/g,cur().c==='B'?'back':'front').replace(/\{w\}/g,left?'left':'right').replace(/\{s\}/g,left?'right':'left').replace(/(^|[.:] )(~?)([a-z])/g,(m,a,b,c)=>a.startsWith(':')?m:a+b+c.toUpperCase()).replace(/~(.+?)~/g,'<u>$1</u>');
 function facing(y,s){
  if(!y)return'Square to the audience.';
  const toLeft=(y>0)!==left,A=Math.abs(y),side=toLeft?'left':'right';
@@ -25,8 +26,9 @@ function facing(y,s){
 const line=(s,i)=>{const x=cur().x(s)[i];return typeof x==='number'?facing(x,s):say(x)};
 function text(){
  const S=shown(),k=S[0],ts=cur().t,has=Object.keys(ST).filter(s=>mv.s[s]);
- $('lib').innerHTML=FAM.map(([f,n])=>`<div class="grp"><button class="fam" data-f="${f}" aria-expanded="${f===mv.fam}">${n}</button>${f===mv.fam?`<div class="list">${MOVES.filter(m=>m.fam===f).map(m=>`<button data-m="${m.id}" aria-pressed="${m===mv}">${m.n}</button>`).join('')}</div>`:''}</div>`).join('');
- const full=mv.full||mv.fam==='pir'?mv.full||'Pirouette '+mv.n[0].toLowerCase()+mv.n.slice(1):k==='v'&&mv.n2||mv.n;$('name').textContent=full;$('gist').textContent=mv.g;
+ const strip=()=>$('lib').querySelector('.list'),sl=strip()?strip().scrollLeft:0;
+ $('lib').innerHTML=FAM.map(([f,n])=>`<div class="grp"><button class="fam" data-f="${f}" aria-expanded="${f===mv.fam}">${n}</button>${f===mv.fam?`<div class="list">${MOVES.filter(m=>m.fam===f).map(m=>`<button data-m="${m.id}" aria-pressed="${m===mv}">${m.n}</button>`).join('')}</div>`:''}</div>`).join('');strip().scrollLeft=sl;
+ const full=mv.full||/^pi/.test(mv.fam)?mv.full||'Pirouette '+(mv.fam==='pid'?'en dedans ':'')+mv.n[0].toLowerCase()+mv.n.slice(1):k==='v'&&mv.n2||mv.n;$('name').textContent=full;$('gist').textContent=mv.g;
  $('steps').innerHTML=ts.map((t,i)=>`<li><button data-i="${i}"><b>${t}</b>${line(k,i)}</button></li>`).join('');
  $('flag').textContent=(!mv.s.b?`${ST[k]} only. I found no Balanchine version of this one. `:'')+(mv.note&&mv.note[k]||'');
  /* schools: extra detail, only where the wording differs */
@@ -37,19 +39,24 @@ function text(){
  [0,1].forEach(i=>{const s=S[i];$('t'+i).innerHTML=s?`${S.length>1||s!=='b'?ST[s]:''}<div role="group" aria-label="${ST[s]} figure">${[['f','Female'],['m','Male']].map(([v,n])=>`<button data-k="${s}" data-v="${v}" aria-pressed="${sex[s]===v}">${n}</button>`).join('')}</div>`:''});
  $('scrub').max=ts.length;chart();document.title=full+' · Ballet movement library';step=-1}
 $('stage').addEventListener('click',e=>{const{k,v}=e.target.dataset;if(!v)return;sex[k]=v;try{localStorage.setItem('ballet-figures',JSON.stringify(sex))}catch(e){}text();$('stage').querySelector(`[data-k=${k}][data-v=${v}]`).focus()});
+/* at the barre, look from the working side so the barre is behind the dancer */
+const side=()=>mv.barre?(left?90:-90):90,rest=()=>mv.barre?(left?42:-42):0;
 function tools(){
  const near=(a,e)=>Math.abs(azT-a)<1&&Math.abs(elT-e)<1;
  const b=(id,n,on)=>`<button id="${id}" aria-pressed="${on}">${n}</button>`;
- $('views').innerHTML=b('vf','Audience',near(0,11))+b('vs','Side',near(90,11))+b('vb','Behind',near(180,11))+b('vt','Above',near(0,78))+(mv.air?b('air','Leg in the air',air):'')+b('left','Left leg',left)+b('gd','Guides',guides)+b('slow','Slow',slow)+(mv.turn?b('close','Close-up',close)+`<span class="row" role="group" aria-label="Number of turns">${[1,2,3].map(n=>`<button id="n${n}" aria-pressed="${n===turns}">${n} turn${n>1?'s':''}</button>`).join('')}</span>`:'')}
+ $('views').innerHTML=b('vf','Audience',near(0,11))+b('vs','Side',near(side(),11))+b('vb','Behind',near(180,11))+b('vt','Above',near(0,78))+(mv.air?b('air','Leg in the air',air):'')+b('left','Left leg',left)+b('gd','Guides',guides)+b('slow','Slow',slow)+(mv.turn?b('close','Close-up',close)+`<span class="row" role="group" aria-label="Number of turns">${[1,2,3].map(n=>`<button id="n${n}" aria-pressed="${n===turns}">${n} turn${n>1?'s':''}</button>`).join('')}</span>`:'');
+ const o=$('opts');o.hidden=!mv.opts;o.innerHTML=mv.opts?mv.opts.map(x=>`<button id="o${x[0]}" data-o="${x[0]}" aria-pressed="${x===optOf()}">${x[1]}</button>`).join(''):''}
 /* spotting chart: how far the body and the face have turned, against time. Body is a ramp, a spotting head is a staircase. */
-function chart(){const el=$('spot');el.hidden=!mv.turn;if(!mv.turn)return;const N=cur().t.length,q=seqs(shown()[0]),A=360*cur().n+20,X=p=>p/N*1000,Y=a=>66-(-a+50)/(A+50)*60;let B='',H='',bands='',on=-1;
+function chart(){const el=$('spot');el.hidden=!mv.turn;if(!mv.turn)return;const N=cur().t.length,q=seqs(shown()[0]),A=360*cur().n+(mv.id==='dedans-arabesque'?90:20),X=p=>p/N*1000,dir=q.dir?q.dir[0].v[0]:-1,Y=a=>66-(a*dir+50)/(A+50)*60;let B='',H='',bands='',on=-1;
  for(let i=0;i<=N*40;i++){const p=i/40,h=heads(q,p),c=i?'L':'M';B+=c+X(p).toFixed(1)+' '+Y(h.body).toFixed(1);H+=c+X(p).toFixed(1)+' '+Y(h.head).toFixed(1);
   if(h.locked&&on<0)on=p;if((!h.locked||i===N*40)&&on>=0){if(p-on>.12&&h.spots)bands+=`<rect x="${X(on)}" y="0" width="${X(p)-X(on)}" height="72"/>`;on=-1}}
  el.innerHTML=`<svg viewBox="0 0 1000 72" preserveAspectRatio="none" role="img" aria-label="Turning angle over time for body and head"><g class="band">${bands}</g><path class="bd" d="${B}"/><path class="hd" d="${H}"/><line id="now" y1="0" y2="72"/></svg><p><span class="k1">Head</span><span class="k2">Body</span>${bands?'<span>Shaded: eyes on the spot</span>':'<span>No spotting in this turn</span>'}</p>`}
-const heads=(q,p)=>{const g=n=>q[n]?mix(...at(q[n],p)):[0,0,0],yaw=g('yaw')[0],s=g('sp')[0],hd=g('hd')[1],h=heading(Object.assign([],{0:yaw,17:g('ch')[1],20:hd+(spotting(q.fr[0].v[0],yaw)-hd)*s}));h.spots=q.sp.some(k=>k.v[0]);return h};
+const heads=(q,p)=>{const g=n=>q[n]?mix(...at(q[n],p)):[0,0,0],yaw=g('yaw')[0],s=g('sp')[0],hd=g('hd')[1],h=heading(Object.assign([],{0:yaw,17:g('ch')[1],20:hd+(spotting(q.fr[0].v[0],yaw,q.dir?q.dir[0].v[0]:-1)-hd)*s}));h.spots=q.sp.some(k=>k.v[0]);return h};
 
 function start(){cuts++;hold=0;stopAt=0;if(still)p=cur().t.length;else{p=0;play=true}}
-function go(id){const m=find(id);if(!m)return;if(m.close)close=true;else if(mv.close)close=false;mv=m;start();text();tools()}
+function go(id){const m=find(id);if(!m)return;if(m.close)close=true;else if(mv.close)close=false;const was=mv.barre;mv=m;if(was!==m.barre){azT=rest();elT=11}start();text();tools()}
+/* phone: bring the chosen movement into the strip */
+function reveal(){const l=$('lib').querySelector('.list'),b=l&&l.querySelector(`[data-m="${mv.id}"]`);if(b&&l.scrollWidth>l.clientWidth)l.scrollLeft+=b.getBoundingClientRect().left-l.getBoundingClientRect().left-24}
 $('lib').onclick=e=>{const{m,f}=e.target.dataset,id=m||f&&(f===mv.fam?0:MOVES.find(x=>x.fam===f).id);if(!id)return;const l=$('lib').querySelector('.list'),sc=l&&!f?l.scrollLeft:0;
  go(id);history.replaceState(null,'','#'+id);$('lib').querySelector('.list').scrollLeft=sc;$('lib').querySelector(f?`[data-f="${f}"]`:`[data-m="${id}"]`).focus({preventScroll:true})};
 $('style').onclick=e=>{const{s,c}=e.target.dataset;if(!s&&!c)return;const was=shown().join();
@@ -58,10 +65,11 @@ $('style').onclick=e=>{const{s,c}=e.target.dataset;if(!s&&!c)return;const was=sh
 $('steps').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i;cuts++;p=still?i+1:i;hold=0;stopAt=i+1;play=!still};
 $('play').onclick=()=>{stopAt=0;play=!play;if(play&&p>=cur().t.length){p=0;hold=0;cuts++}};
 $('scrub').oninput=e=>{play=false;stopAt=0;p=+e.target.value};
-$('views').onclick=e=>{const id=e.target.id;const v={vf:[0,11],vs:[90,11],vb:[180,11],vt:[0,78]}[id];
- if(v)[azT,elT]=v;else if(id==='air'){air=!air;cuts++}else if(id==='left'){left=!left;text()}else if(id==='gd')guides=!guides;else if(id==='slow')slow=!slow;else if(id==='close')close=!close;else if(/^n\d$/.test(id)){turns=+id[1];start();text()}else return;tools();$(id).focus()};
-addEventListener('hashchange',()=>go(location.hash.slice(1)));
-if(mv.close)close=true;if(still)p=cur().t.length;text();tools();
+$('views').onclick=e=>{const id=e.target.id;const v={vf:[0,11],vs:[side(),11],vb:[180,11],vt:[0,78]}[id];
+ if(v)[azT,elT]=v;else if(id==='air'){air=!air;cuts++}else if(id==='left'){left=!left;if(mv.barre)azT=-azT;text()}else if(id==='gd')guides=!guides;else if(id==='slow')slow=!slow;else if(id==='close')close=!close;else if(/^n\d$/.test(id)){turns=+id[1];start();text()}else return;tools();$(id).focus()};
+$('opts').onclick=e=>{const o=e.target.dataset.o;if(!o)return;pick[mv.opts[0][0]]=o;start();text();tools();$('o'+o).focus()};
+addEventListener('hashchange',()=>{go(location.hash.slice(1));reveal()});
+if(mv.close)close=true;az=azT=rest();if(still)p=cur().t.length;text();tools();reveal();
 
 /* ---------- 3D */
 if(!window.THREE)$('msg').textContent='The 3D library didn’t load. The written steps still work.';
@@ -95,6 +103,8 @@ class Dancer{constructor(k){this.k=k;const g=this.g=new T.Group(),b=this.b=new T
  const im=this.im=new T.MeshBasicMaterial({toneMapped:false,side:T.DoubleSide}),p=new T.Shape();p.moveTo(-.014,.28);p.lineTo(-.014,.8);p.lineTo(-.055,.8);p.lineTo(0,.92);p.lineTo(.055,.8);p.lineTo(.014,.8);p.lineTo(.014,.28);
  const ar=this.ar=new T.Mesh(new T.ShapeGeometry(p),im);ar.rotation.x=Math.PI/2;ar.position.y=.006;b.add(ar);const arc=this.arc=new T.Group(),am=new T.Mesh(new T.RingGeometry(.5,.514,64,1,Math.PI*.75,Math.PI*1.5),im),hs=new T.Shape();hs.moveTo(-.04,0);hs.lineTo(.04,0);hs.lineTo(0,.09);const hm=new T.Mesh(new T.ShapeGeometry(hs),im);hm.position.set(-.507*Math.SQRT1_2,.507*Math.SQRT1_2,0);hm.rotation.z=-Math.PI/4;arc.add(am,hm);arc.rotation.x=-Math.PI/2;arc.position.y=.007;g.add(arc);
  this.gz=new T.Group();for(let i=0;i<14;i++){const o=new T.Mesh(new T.SphereGeometry(.0065,8,8),im);o.position.set(0,0,.2+i*.05);this.gz.add(o)}
+ const wood=new T.MeshStandardMaterial({color:lin('#b98555'),roughness:.55}),rl=this.rail=new T.Group(),bar=(r,l,x,z,up)=>{const m=new T.Mesh(new T.CylinderGeometry(r,r,l,20),wood);if(!up)m.rotation.x=Math.PI/2;m.position.set(x,0,z);m.castShadow=true;rl.add(m)};
+ bar(.019,1.9,0,0);bar(.016,1,0,-.8,1);bar(.016,1,0,.8,1);rl.visible=false;b.add(rl);
  /* the spot: a target at eye level toward the audience, filled while the eyes are on it */
  const tg=this.tg=new T.Group();tg.add(new T.Mesh(new T.RingGeometry(.05,.062,40),im),this.dot=new T.Mesh(new T.CircleGeometry(.034,32),im));tg.visible=false;g.add(tg);
  this.cur=this.off=null;this.cut=0;this.sx='';this.have={}}
@@ -103,10 +113,10 @@ class Dancer{constructor(k){this.k=k;const g=this.g=new T.Group(),b=this.b=new T
   if(this.have[x])return show(this.have[x]);
   figure(this.k,x,this.accent).then(f=>show(this.have[x]=f)).catch(e=>{console.error(e);this.sx='';const m=$('msg');if(m){m.textContent='The dancers didn’t load. Reload the page to try again.';this.sx=x}else{sex[this.k]=x==='f'?'m':'f';text();this.sx=sex[this.k]}})}
  /* jumps (new movement, replay, step click) ease out as a fading offset, so playback itself is never smoothed */
- update(dt){this.dress();const f=this.fig;this.ar.visible=guides;this.arc.visible=guides&&!!mv.turn;this.arc.scale.x=left?-1:1;if(!f)return;const t=sample(f,seqs(this.k),p),c0=this.cur;
+ update(dt){this.dress();const f=this.fig;this.ar.visible=guides;this.rail.visible=!!(mv.barre&&f);if(this.rail.visible){const[x,y,z]=rail(f);this.rail.position.set(x,0,z);this.rail.children.forEach((o,i)=>{if(!i)o.position.y=y;else{o.scale.y=y;o.position.y=y/2}})}this.arc.visible=guides&&!!mv.turn;this.arc.scale.x=(left?-1:1)*(mv.fam==='pid'?-1:1);if(!f)return;const t=sample(f,seqs(this.k),p),c0=this.cur;
   if(this.cut!==cuts){this.cut=cuts;this.off=c0&&!still?c0.map((x,i)=>x-t[i]):null;if(this.off)this.off[0]-=Math.round(this.off[0]/360)*360}
   if(this.off){const k=Math.exp(-dt*8);this.off=this.off.map(x=>x*k);if(Math.max(...this.off.map(Math.abs))<.002)this.off=null}
-  const c=this.cur=this.off?t.map((x,i)=>x+this.off[i]):t,piv=apply(f,c,this.k==='b'),yaw=c[0]*R*(left?-1:1);
+  const c=this.cur=this.off?t.map((x,i)=>x+this.off[i]):t,piv=apply(f,c,this.k==='b',mv.barre),yaw=c[0]*R*(left?-1:1);
   this.b.rotation.y=yaw;this.b.scale.x=left?-1:1;this.b.position.set(left?-piv.x:piv.x,0,piv.z).applyAxisAngle(V(0,1,0),yaw).negate();
   this.g.updateMatrixWorld();const h=heading(c),spots=mv.turn&&seqs(this.k).sp.some(k=>k.v[0]),e=this.gz.matrixWorld.elements,side=Math.abs(Math.sin(az*R))>.35||el>40;
   this.tg.visible=guides&&!!spots&&side;this.tg.position.set(0,e[13]-this.g.position.y,1.02-.42*zm);this.tg.rotation.set(-el*R,az*R,0,'YXZ');this.dot.visible=h.locked;

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Ballet movement library</title>
-<meta name="description" content="A 3D reference for ballet movements: body positions, arabesques and pirouettes en dehors, broken into steps you can replay, slow down and see from any side.">
+<meta name="description" content="A 3D reference for ballet movements: barre basics, body positions, arabesques and pirouettes en dehors and en dedans, broken into steps you can replay, slow down and see from any side.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,600&family=Instrument+Sans:wght@400;600&display=swap">
 <style>
@@ -33,7 +33,7 @@ canvas{display:block;width:100%;height:calc(100% - 80px);touch-action:pan-y;curs
 #play{min-width:92px}
 #bar{display:flex;gap:14px;align-items:center;margin-top:10px}
 input[type=range]{flex:1;height:44px;accent-color:var(--leg);margin:0}
-#views{margin-top:8px}
+#views{margin-top:8px}#opts{justify-content:center;margin-top:12px}#opts[hidden]{display:none}
 #spot{position:relative;margin-left:106px;padding:4px 8px 0}#spot svg{display:block;width:100%;height:86px;overflow:visible}#spot path{fill:none;vector-effect:non-scaling-stroke}.bd{stroke:var(--ink);stroke-width:1.5;stroke-dasharray:5 4}.hd{stroke:var(--ink);stroke-width:3.5}.band{fill:var(--mat)}#now{stroke:var(--leg);stroke-width:2;vector-effect:non-scaling-stroke}
 #spot p{position:absolute;left:8px;top:2px;display:grid;font-size:14px;line-height:1.35;pointer-events:none}#spot span::before{display:inline-block;width:22px;margin-right:6px;vertical-align:middle}.k1::before{content:'';border-top:3.5px solid}.k2::before{content:'';border-top:1.5px dashed}
 #gist{margin:8px 0 16px;max-width:60ch}
@@ -65,6 +65,7 @@ thead th{border:0;font-size:18px;padding-block:0 10px}tbody th{width:7.5em}
 <main id="main">
 <section aria-label="3D stage">
 <div id="stage"><canvas id="c" tabindex="0" aria-label="3D dancers. Drag or use the arrow keys to turn them."></canvas><div id="msg">Loading the dancers…</div><div class="tag" id="t0"></div><div class="tag" id="t1"></div></div>
+<div class="row" id="opts" role="group" aria-label="Version of the movement" hidden></div>
 <div id="bar"><button id="play">Pause</button><input id="scrub" type="range" min="0" max="4" step="0.01" value="4" aria-label="Animation progress"></div>
 <div id="spot" hidden></div>
 <div class="row" id="views"></div>
@@ -82,13 +83,13 @@ thead th{border:0;font-size:18px;padding-block:0 10px}tbody th{width:7.5em}
 <tr><th>Pirouette</th><td data-l="Vaganova">Rounded arms from the start. Weight on the front leg, back leg stretched.</td><td data-l="Balanchine">Wide lunge with a straight back knee and long, palms-down arms, so the turn comes as a surprise. Always spots front.</td></tr>
 </tbody></table></details></section>
 <section class="wrap" id="notes">
-<div><h2>How solid is this</h2><p>The default is Balanchine. His pirouettes and body directions follow published excerpts of Suki Schorer’s book; I couldn’t open the full chapters. Vaganova, Cecchetti and general entries follow Gail Grant’s dictionary and drawings.</p><p>Text with a <u>dotted underline</u> is inferred, not sourced. Check it with a teacher. Joint angles, timing and force are my reading of the descriptions, since no source gives numbers. Turns are slower than real ones, so the head can be followed.</p><p>Dancers turn on demi-pointe. The bodies are morphed and rigged from <a href="https://static.makehumancommunity.org/about/license.html">MakeHuman</a>’s CC0 anatomy. Real feet, spines and turnout vary; this rig doesn’t show muscle engagement.</p></div>
-<div><h2>Sources</h2><p>Suki Schorer, excerpts: <a href="https://sab.org/scenes/suki-says-part-7-pirouettes/">pirouettes and other turns</a>, <a href="https://sab.org/scenes/suki-says-part-3-epaulementorientation-of-the-body-to-the-front/">épaulement</a>, <a href="https://sab.org/scenes/suki-says-part-1-balanchine-hands/">hands</a>, <a href="https://www.thefreelibrary.com/Croise+Suki+Schorer+on+Balanchine+Technique+(Fifth+in+a+series)-a061933417">croisé</a>.</p><p>Gail Grant, <a href="https://ia600504.us.archive.org/17/items/GailGrantBalletDictionary/Gail%20grant%20ballet%20dictionary.pdf">Technical Manual and Dictionary of Classical Ballet</a>, 3rd ed.</p><p>Dance Magazine, <a href="https://dance-teacher.com/theory-practice-how-to-master-the-pirouette/">3 approaches to the pirouette</a>. Dance Teacher, <a href="https://dance-teacher.com/spotting-101/">Spotting 101</a>. Dance Magazine, <a href="https://www.dancemagazine.com/?p=46989">spotting tips</a>. Wikipedia, <a href="https://en.wikipedia.org/wiki/Spotting_(dance_technique)">spotting</a>. Dance Spirit, <a href="https://dancespirit.com/pirouettes-from-fifth/">pirouettes from fifth</a>. Wikipedia, <a href="https://en.wikipedia.org/wiki/Balanchine_technique">Balanchine technique</a> and <a href="https://en.wikipedia.org/wiki/Arabesque_(ballet_position)">arabesque</a>. Broche Ballet, <a href="https://brocheballet.com/questions/vaganova-vs-balanchine-difference/">hands</a>.</p></div>
+<div><h2>How solid is this</h2><p>The default is Balanchine. His pliés, tendus, développés, pirouettes and body directions follow published excerpts of Suki Schorer’s book; I couldn’t open the full chapters. The other barre exercises follow Grant, and say so. Vaganova, Cecchetti and general entries follow Gail Grant’s dictionary and drawings.</p><p>Text with a <u>dotted underline</u> is inferred, not sourced. Check it with a teacher. Joint angles, timing and force are my reading of the descriptions, since no source gives numbers. Turns are slower than real ones, so the head can be followed.</p><p>Dancers turn on demi-pointe. The bodies are morphed and rigged from <a href="https://static.makehumancommunity.org/about/license.html">MakeHuman</a>’s CC0 anatomy. Real feet, spines and turnout vary; this rig doesn’t show muscle engagement.</p></div>
+<div><h2>Sources</h2><p>Suki Schorer, excerpts: <a href="https://sab.org/scenes/suki-says-part-7-pirouettes/">pirouettes and other turns</a>, <a href="https://sab.org/scenes/suki-says-part-4-plies/">pliés</a>, <a href="https://sab.org/scenes/suki-says-part-5-tendus/">battement tendu</a>, <a href="https://sab.org/scenes/suki-says-part-6-adagio-and-developpe/">développé</a>, <a href="https://sab.org/scenes/suki-says-part-3-epaulementorientation-of-the-body-to-the-front/">épaulement</a>, <a href="https://sab.org/scenes/suki-says-part-1-balanchine-hands/">hands</a>, <a href="https://www.thefreelibrary.com/Croise+Suki+Schorer+on+Balanchine+Technique+(Fifth+in+a+series)-a061933417">croisé</a>.</p><p>Gail Grant, <a href="https://ia600504.us.archive.org/17/items/GailGrantBalletDictionary/Gail%20grant%20ballet%20dictionary.pdf">Technical Manual and Dictionary of Classical Ballet</a>, 3rd ed.</p><p>Dance Magazine, <a href="https://dance-teacher.com/theory-practice-how-to-master-the-pirouette/">3 approaches to the pirouette</a>. Dance Teacher, <a href="https://dance-teacher.com/spotting-101/">Spotting 101</a>. Dance Magazine, <a href="https://www.dancemagazine.com/?p=46989">spotting tips</a>. Wikipedia, <a href="https://en.wikipedia.org/wiki/Spotting_(dance_technique)">spotting</a>. Dance Spirit, <a href="https://dancespirit.com/pirouettes-from-fifth/">pirouettes from fifth</a>. Wikipedia, <a href="https://en.wikipedia.org/wiki/Balanchine_technique">Balanchine technique</a> and <a href="https://en.wikipedia.org/wiki/Arabesque_(ballet_position)">arabesque</a>. Broche Ballet, <a href="https://brocheballet.com/questions/vaganova-vs-balanchine-difference/">hands</a>.</p></div>
 </section>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="dancer.js?v=3"></script>
-<script src="moves.js?v=3"></script>
-<script src="motion.js?v=3"></script>
-<script src="app.js?v=3"></script>
+<script src="dancer.js?v=4"></script>
+<script src="moves.js?v=4"></script>
+<script src="motion.js?v=4"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>

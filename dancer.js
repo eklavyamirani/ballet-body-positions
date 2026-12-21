@@ -141,9 +141,12 @@ class Figure{
   [['neck01',.22],['neck02',.48],['neck03',.76],['head',1]].forEach(([b,t])=>{this.set(b,par,mixQ(cq,hq,t));par=b});
   this.set('eye.L','head',hq);this.set('eye.R','head',hq);this.head.matrix.compose(this.P.head,hq,V(1,1,1));this.head.matrixWorldNeedsUpdate=true;
   if(this.skirt){const sq=mixQ(pq,cq,.15);this.skirt.matrix.compose(this.skirtAt.clone().sub(J.root).applyQuaternion(sq).add(this.P.root),sq,V(1,1,1))}
-  for(const[s,sg,a]of[['R',-1,o.arms[0]],['L',1,o.arms[1]]]){const r=this.side[s],B=n=>n+'.'+s,W=v=>V(v.x*sg,v.y,v.z).applyQuaternion(cq),[u,f,h,pl,e]=a.slice(0,5).map(W),ext=a[5].x;
-   const lift=Math.max(0,a[0].y+.15)*19,fw=(a[0].z-.2)*9,cl=cq.clone().multiply(Q(0,-sg*fw,sg*lift));
+  for(const[s,sg,a]of[['R',-1,o.arms[0]],['L',1,o.arms[1]]]){const r=this.side[s],B=n=>n+'.'+s,W=v=>V(v.x*sg,v.y,v.z).applyQuaternion(cq),grip=s==='L'&&o.hold;let[u,f,h,pl,e]=a.slice(0,5).map(W),ext=a[5].x;
+   const lift=grip?0:Math.max(0,a[0].y+.15)*19,fw=grip?1:(a[0].z-.2)*9,cl=cq.clone().multiply(Q(0,-sg*fw,sg*lift));
    this.set(B('clavicle'),'spine01',mixQ(cq,cl,.75));this.set(B('shoulder01'),B('clavicle'),cl);
+   if(grip){const at=J[B('upperarm01')].clone().sub(J[B('shoulder01')]).applyQuaternion(cl).add(this.P[B('shoulder01')]),U=J[B('upperarm01')].distanceTo(J[B('lowerarm01')]),F=J[B('lowerarm01')].distanceTo(J[B('wrist')]);
+    const v=grip.clone().sub(at),n=Math.min(v.length(),U+F-.002),w=v.normalize(),A=Math.acos(Math.max(-1,Math.min(1,(U*U+n*n-F*F)/(2*U*n))));e=V(.6,-.45,-.65);e.addScaledVector(w,-e.dot(w)).normalize();
+    u=w.clone().multiplyScalar(Math.cos(A)).addScaledVector(e,Math.sin(A));f=w.clone().multiplyScalar(n).addScaledVector(u,-U).normalize();h=V(.5,-.12,.86).normalize();pl=V(-.1,-1,-.05).normalize();ext=-.9}
    const q2=turn(r.u,r.e,u,e),sw=new T.Quaternion().setFromUnitVectors(r.u.clone().applyQuaternion(cl),u).multiply(cl);
    this.set(B('upperarm01'),B('shoulder01'),mixQ(sw,q2,.45));this.set(B('upperarm02'),B('upperarm01'),q2);
    const f1=turn(r.f,r.e,f,e),f2=turn(r.f,r.p,f,pl),wq=turn(r.h,r.p,h,pl);

@@ -26,8 +26,8 @@ header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-cont
 #pos button{flex:none}
 #pos .x{border-style:dashed}
 #main{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;padding-bottom:36px}
-#stage{position:relative;height:clamp(340px,56vh,620px)}
-canvas{display:block;width:100%;height:100%;touch-action:pan-y;cursor:grab;border-radius:6px}
+#stage{position:relative;height:clamp(390px,60vh,670px)}
+canvas{display:block;width:100%;height:calc(100% - 80px);touch-action:pan-y;cursor:grab;border-radius:6px}
 .tag{position:absolute;bottom:0;transform:translateX(-50%);font-weight:600;text-align:center;white-space:nowrap}.tag div{display:flex;margin-top:4px}.tag button{padding:6px 12px;font-size:14px;border-radius:0}.tag button:first-child{border-radius:22px 0 0 22px}.tag button:last-child{border-radius:0 22px 22px 0;border-left:0}
 #msg{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:20px}
 #play{min-width:92px}
@@ -43,8 +43,8 @@ li.now>button{background:var(--panel)}li.now>button>b{color:var(--leg)}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .two i,.src{font-style:normal;font-size:14px;display:block;opacity:.8}
 u{text-decoration:underline dotted;text-underline-offset:3px}
-@media(min-width:980px){#main{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:36px}#stage{height:min(62vh,640px);min-height:420px}}
-@media(max-width:979px){#stage{height:min(58vh,calc(58vw + 130px));min-height:330px}}
+@media(min-width:980px){#main{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:36px}#stage{height:min(66vh,690px);min-height:460px}}
+@media(max-width:979px){#stage{height:min(64vh,calc(58vw + 170px));min-height:380px}}
 #diff{background:var(--panel);padding-block:clamp(32px,5vw,60px)}
 table{width:100%;border-collapse:collapse;margin-top:22px}
 th,td{text-align:left;vertical-align:top;padding:14px 18px 14px 0;border-top:1.5px solid var(--line)}
@@ -245,7 +245,7 @@ cv.onpointerdown=e=>{dr=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)}
 cv.onpointermove=e=>{if(!dr)return;azT-=(e.clientX-dr[0])*.5;az=azT;if(e.pointerType==='mouse'){elT=Math.min(85,Math.max(2,elT+(e.clientY-dr[1])*.35));el=elT}dr=[e.clientX,e.clientY]};
 cv.onpointerup=cv.onpointercancel=()=>{if(dr){dr=null;tools()}};
 cv.onkeydown=e=>{const k={ArrowLeft:[15,0],ArrowRight:[-15,0],ArrowUp:[0,8],ArrowDown:[0,-8]}[e.key];if(!k)return;e.preventDefault();azT+=k[0];elT=Math.min(85,Math.max(2,elT+k[1]));tools()};
-let W=0,H=0;const ro=new ResizeObserver(()=>{W=$('stage').clientWidth;H=$('stage').clientHeight;ren.setSize(W,H,false);cam.aspect=W/H;cam.updateProjectionMatrix()});ro.observe($('stage'));
+let W=0,H=0;const ro=new ResizeObserver(()=>{W=$('c').clientWidth;H=$('c').clientHeight;ren.setSize(W,H,false);cam.aspect=W/H;cam.updateProjectionMatrix()});ro.observe($('c'));
 
 let last=performance.now();
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;if(!W)return;

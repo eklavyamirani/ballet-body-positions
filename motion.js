@@ -77,7 +77,7 @@ function travel(f,seq,p){const g=q=>mix(...at(seq[q],p)),yaw=g('yaw')[0],pe=g('p
   return{s,a,b,k,hip,dir,A,ri,free,air:a.g&&b.g?0:a.g?k:b.g?1-k:1}};
  const F={L:foot('L'),R:foot('R')};
  /* hips as high as the feet on the floor allow; a foot lets go gradually as it leaves */
- let H=9;for(const q of[F.L,F.R])if(q.A){const n=1-q.air,x=(q.hip.x-q.A.x)*n,z=(q.hip.z-q.A.z)*n;H=Math.min(H,q.A.y+Math.sqrt(Math.max(.05,L*L-x*x-z*z))-q.hip.y+q.free*.3)}
+ let H=9;for(const q of[F.L,F.R])if(q.A){const n=1-q.air,x=(q.hip.x-q.A.x)*n,z=(q.hip.z-q.A.z)*n;H=Math.min(H,q.A.y+Math.sqrt(Math.max(.05,L*L-x*x-z*z))-q.hip.y+q.free*(q.a.g&&q.b.w?1.2:.3))}
  H-=pl*sc;
  const end=q=>{const rel=q.A&&q.A.clone().sub(q.hip).setY(q.A.y-q.hip.y-H);if(q.a.g&&q.b.g)return[rel,q.dir];
   const u=q.a.g?0:shape(f,q.s,q.a),v=q.b.g?0:shape(f,q.s,q.b);

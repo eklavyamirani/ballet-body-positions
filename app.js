@@ -107,7 +107,9 @@ class Dancer{constructor(k){this.k=k;const g=this.g=new T.Group(),b=this.b=new T
  const im=this.im=new T.MeshBasicMaterial({toneMapped:false,side:T.DoubleSide}),p=new T.Shape();p.moveTo(-.014,.28);p.lineTo(-.014,.8);p.lineTo(-.055,.8);p.lineTo(0,.92);p.lineTo(.055,.8);p.lineTo(.014,.8);p.lineTo(.014,.28);
  const ar=this.ar=new T.Mesh(new T.ShapeGeometry(p),im);ar.rotation.x=Math.PI/2;ar.position.y=.006;b.add(ar);const arc=this.arc=new T.Group(),am=new T.Mesh(new T.RingGeometry(.5,.514,64,1,Math.PI*.75,Math.PI*1.5),im),hs=new T.Shape();hs.moveTo(-.04,0);hs.lineTo(.04,0);hs.lineTo(0,.09);const hm=new T.Mesh(new T.ShapeGeometry(hs),im);hm.position.set(-.507*Math.SQRT1_2,.507*Math.SQRT1_2,0);hm.rotation.z=-Math.PI/4;arc.add(am,hm);arc.rotation.x=-Math.PI/2;arc.position.y=.007;g.add(arc);
  /* travel: a grid that slides under the dancer, and a dashed arrow along the path */
- const way=this.way=new T.Group(),wm=(w,h,y)=>{const m=new T.Mesh(new T.PlaneGeometry(w,h),im);m.position.y=y;way.add(m)};for(let i=0;i<13;i++)wm(.026,.075,-(-.92+i*.13));const wh=new T.Shape();wh.moveTo(-.075,-.72);wh.lineTo(.075,-.72);wh.lineTo(0,-.93);way.add(new T.Mesh(new T.ShapeGeometry(wh),im));way.rotation.x=-Math.PI/2;way.position.y=.005;way.visible=false;g.add(way);
+ this.wi=im.clone();this.wi.transparent=true;const way=this.way=new T.Group(),wm=(w,h,y)=>{const m=new T.Mesh(new T.PlaneGeometry(w,h),this.wi);m.position.y=y;way.add(m)};for(let i=0;i<13;i++)wm(.026,.075,-(-.92+i*.13));const wh=new T.Shape();wh.moveTo(-.075,-.72);wh.lineTo(.075,-.72);wh.lineTo(0,-.93);way.add(new T.Mesh(new T.ShapeGeometry(wh),this.wi));
+ const ax=this.axis=new T.Group(),am2=(geo,y)=>{const m=new T.Mesh(geo,im);m.position.y=y;ax.add(m)};am2(new T.CylinderGeometry(.007,.007,.2,10),.12);am2(new T.ConeGeometry(.032,.08,20),.25);ax.visible=false;g.add(ax);
+ way.rotation.x=-Math.PI/2;way.position.y=.005;way.visible=false;g.add(way);
  this.grid=grid();g.add(this.grid);
  this.gz=new T.Group();for(let i=0;i<14;i++){const o=new T.Mesh(new T.SphereGeometry(.0065,8,8),im);o.position.set(0,0,.2+i*.05);this.gz.add(o)}
  const wood=new T.MeshStandardMaterial({color:lin('#b98555'),roughness:.55}),rl=this.rail=new T.Group(),bar=(r,l,x,z,up)=>{const m=new T.Mesh(new T.CylinderGeometry(r,r,l,20),wood);if(!up)m.rotation.x=Math.PI/2;m.position.set(x,0,z);m.castShadow=true;rl.add(m)};
@@ -115,7 +117,7 @@ class Dancer{constructor(k){this.k=k;const g=this.g=new T.Group(),b=this.b=new T
  /* the spot: a target at eye level toward the audience, filled while the eyes are on it */
  const tg=this.tg=new T.Group();tg.add(new T.Mesh(new T.RingGeometry(.05,.062,40),im),this.dot=new T.Mesh(new T.CircleGeometry(.034,32),im));tg.visible=false;g.add(tg);
  this.cur=this.off=null;this.cut=0;this.sx='';this.have={}}
- theme(){this.f.draw();this.grid.draw();this.im.color.set(css('--ink')).convertSRGBToLinear();this.accent.value.set(css('--leg')).convertSRGBToLinear()}
+ theme(){this.f.draw();this.grid.draw();this.im.color.set(css('--ink')).convertSRGBToLinear();this.wi.color.copy(this.im.color);this.accent.value.set(css('--leg')).convertSRGBToLinear()}
  dress(){const x=sex[this.k];if(this.sx===x)return;this.sx=x;const show=f=>{if(this.sx!==x)return;if(this.fig)this.b.remove(this.fig.g);this.fig=f;this.b.add(f.g);f.head.add(this.gz);this.gz.position.copy(f.eye);this.cur=null;const m=$('msg');if(m)m.remove()};
   if(this.have[x])return show(this.have[x]);
   figure(this.k,x,this.accent).then(f=>show(this.have[x]=f)).catch(e=>{console.error(e);this.sx='';const m=$('msg');if(m){m.textContent='The dancers didn’t load. Reload the page to try again.';this.sx=x}else{sex[this.k]=x==='f'?'m':'f';text();this.sx=sex[this.k]}})}
@@ -126,7 +128,10 @@ class Dancer{constructor(k){this.k=k;const g=this.g=new T.Group(),b=this.b=new T
   const c=this.cur=this.off?t.map((x,i)=>x+this.off[i]):t,piv=apply(f,c,this.k==='b',mv.barre),yaw=c[0]*R*(left?-1:1);
   this.b.rotation.y=yaw;this.b.scale.x=left?-1:1;this.b.position.set(left?-piv.x:piv.x,0,piv.z);if(c[58]!==1)this.b.position.applyAxisAngle(V(0,1,0),yaw);this.b.position.negate();if(c[58]&&c[58]!==1)this.b.position.lerp(V(c[66]*sg,0,c[67]),c[58]);
   if(tv)this.grid.material.map.offset.set(c[68]*sg/CELL%1,-c[69]/CELL%1);
-  this.g.updateMatrixWorld();const so=mv.turn?fixed(seqs(this.k),'spot',0):0,h=heading(c,so),spots=mv.turn&&seqs(this.k).sp.some(k=>k.v[0]),e=this.gz.matrixWorld.elements,side=Math.abs(Math.sin((az-so*sg)*R))>.35||el>40;
+  {/* traveling or turning in place? The path arrow is bold for one, the arrow over the head shows for the other */
+   const cq=tv&&Q0.c,far=cq?Math.hypot(...[0,1].map(i=>mix(...at(cq,p+.03))[i]-mix(...at(cq,p-.03))[i])):0,turns=tv&&Math.abs(mix(...at(Q0.yaw,p+.03))[0]-mix(...at(Q0.yaw,p-.03))[0])>2;
+   this.wi.opacity=far>.002?1:.28;this.axis.visible=guides&&turns&&far<.002&&zm<.5;}
+  this.g.updateMatrixWorld();{const h=f.head.matrixWorld.elements;this.axis.position.set(this.b.position.x,h[13]-this.g.position.y+.12,this.b.position.z)}const so=mv.turn?fixed(seqs(this.k),'spot',0):0,h=heading(c,so),spots=mv.turn&&seqs(this.k).sp.some(k=>k.v[0]),e=this.gz.matrixWorld.elements,side=Math.abs(Math.sin((az-so*sg)*R))>.35||el>40;
   this.tg.visible=guides&&!!spots&&side;{const d=1.02-.42*zm;this.tg.position.set(Math.sin(so*R)*sg*d,e[13]-this.g.position.y,Math.cos(so*R)*d)}this.tg.rotation.set(-el*R,az*R,0,'YXZ');this.dot.visible=h.locked;
   const far=spots&&h.locked&&side;this.gz.children.forEach((o,i)=>o.visible=i<(far&&zm<.5?14:7));this.gz.visible=guides&&(!spots||h.locked||p<2)&&(e[9]*Math.sin(el*R)+e[10]*Math.cos(el*R))/Math.hypot(e[8],e[9],e[10])<.86}}
 const ds={v:new Dancer('v'),b:new Dancer('b'),c:new Dancer('c')};

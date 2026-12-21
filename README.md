@@ -7,6 +7,7 @@ Live: https://github.ekkylab.uk/ballet-body-positions/
 - **Body positions**: 11, on the floor or with the leg in the air
 - **Arabesques**: first to fifth, pliée, penchée
 - **Pirouettes en dehors**: from fourth, fifth and second; sur le cou-de-pied, à la seconde, en attitude, en arabesque
+- **Spotting**: its own drill, and its own steps in every turn that spots. A target shows when the eyes are on the spot, a chart plots head against body, and turns can be single, double or triple
 
 Balanchine style by default. Where the schools differ, "How other schools do it" lists the differences and can put Vaganova or Cecchetti on stage, alone or side by side.
 
@@ -50,7 +51,9 @@ MOVES.push({
 });
 ```
 
-A new family is one more entry in `FAM`.
+A new family is one more entry in `FAM`. For a turn, set `turn: 1` and build the body angle with `spin()`; the head spots by itself wherever the `sp` track is 1.
+
+After changing a script, bump its `?v=` in `index.html` so browsers don't mix old and new files.
 
 ## Rebuild the figures
 

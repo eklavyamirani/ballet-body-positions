@@ -5,11 +5,11 @@
 
    Keyframes: {t, ...tracks, e}. t is in steps (1.5 = halfway through step 2). Each track moves between the frames that name it:
      yaw  body direction          ar/al  right/left arm shape (ARMS in dancer.js)
-     ch   chest                   hd     head                  sp  spotting, 0 to 1
+     ch   chest                   hd     head                  sp  spotting, 0 to 1   fr  where the face points when a turn starts
      b    lower body, merged over the previous one:
           w  working leg: f5 b5 fifth, F S B tendu, F90 S90 B90 in the air at that angle, pas, cou, att, 4 fourth, 4w wide fourth, 2 second
           h  hips over the floor [x,z] metres: BOTH feet, one foot flat (ON), or over the ball of the foot (UP)
-          pl plie depth in metres      ri heel rise in degrees      pe pelvis [pitch, yaw, tilt]
+          pl plie depth in metres      ri/wr standing/working heel rise in degrees      pe pelvis [pitch, yaw, tilt]
    e = easing into the frame: s smooth (default), l linear, i speeding up, o slowing down */
 const FAM=[['pos','Body positions'],['arab','Arabesques'],['pir','Pirouettes en dehors']];
 const BOTH=[0,0],ON=[-.05,0],UP=[.055,.03];
@@ -110,47 +110,66 @@ MOVES.push({id:'arabesque-penchee',fam:'arab',n:'Arabesque penchée',g:'Leaning.
  k:()=>[{t:0,yaw:90,b:{w:'B',h:ON,pl:0,ri:0,pe:[0,0,0]},ar:'bas',al:'bas',ch:[0,0,0],hd:[0,0,0]},{t:.35,ar:'first',al:'first'},{t:.62,ar:'sec',e:'l'},{t:1,b:{w:BA.leg,pe:BA.pe},ar:'sideB',al:'front',ch:[5,-5,0],hd:[-5,-8,2]},
   {t:2,b:{w:'B156',pe:[80,-22,-8],h:[-.05,-.07]},ch:[56,-5,0],hd:[34,-6,0],ar:'sideB',al:'front'},{t:3,b:{},ch:[58,-5,0],hd:[36,-6,0]},{t:4,b:{w:BA.leg,pe:BA.pe,h:ON},ch:[5,-5,0],hd:[-5,-8,2]}]}}});
 
+/* ---------- Turns. Every turning movement takes n, the number of turns. Extra turns become extra steps.
+   spin() gives the body angle: from yaw y at time t it leaves (72 degrees), comes round (to -285), arrives (-360), then repeats. */
+const pace=a=>a/165; /* seconds for a degrees: slower than real, so the head can be followed */
+const spin=(y,t,n)=>{const f=[{t,yaw:y},{t:t+1,yaw:y-72,e:'i'},{t:t+2,yaw:-285,e:'l'},{t:t+3,yaw:-360,e:n>1||y?'l':'o'}];
+ for(let k=2;k<=n;k++){const end=t+2+k;if(k===n&&!y)f.push({t:end-.345,yaw:75-360*n,e:'l'});f.push({t:end,yaw:-360*k,e:k===n&&!y?'o':'l'})}return f};
+const spinD=(y,n)=>[pace(213+y),pace(n>1||y?75:150),...Array.from({length:n-1},(_,i)=>pace(i===n-2&&!y?435:360))];
+const again=(t,at,n)=>[...t.slice(0,at),...Array.from({length:n-1},(_,i)=>typeof t[0]==='string'&&t.more?t.more.replace('#',i+2):''),...t.slice(at)];
+const more=(a,m)=>Object.assign(a,{more:m});
+const WHIP='The body is already going; the head leaves last. When the neck runs out of room, whip the face round in one move, faster than the body. A slow head drags the turn.';
+const EYES='Eyes reach the audience first and wait for the body to catch up. Look at one real point at eye level, don’t just face front. Neck long, head upright.';
+const AGAIN='Same rhythm: eyes hold the audience, whip, arrive. Count “one, two, land” ~on each arrival~, and let the spot set the speed.';
+const NOSPOT='Same again, head and body together.';
+
+MOVES.push({id:'spotting',fam:'pir',n:'Spotting',full:'Spotting',g:'The body turns smoothly. The head doesn’t: it stops, snaps round, and stops again. That keeps you oriented, and stops you getting dizzy.',turn:1,close:1,
+ t:more(['Find the spot','Leave last','Whip','Arrive first'],'Turn #'),again:4,d:n=>[1.4,1.1,...spinD(0,n)],
+ note:{b:'A drill: turn on both feet with tiny steps and think only about the head. Start slow, then speed up. The model glides instead of stepping. Turns in arabesque don’t spot at all.'},
+ s:{b:{x:more(['Pick one real thing at eye level, in front of you. ~Rise onto both feet, arms rounded in front.~','Start turning to the {w}. The shoulders go, the eyes stay on the spot for as long as the neck allows.','Snap the head round past the back shoulder, faster than the body. Not so hard that it throws you: the head is the heaviest part of you.','Eyes find the same spot again before the chest gets there, then wait. Refocus every time, no glazed look.'],AGAIN),
+ k:(a,n)=>[{t:0,yaw:0,fr:0,b:{w:'f5',h:BOTH,pl:0,ri:0,wr:0,pe:[0,0,0]},ar:'bas',al:'bas',ch:[0,0,0],hd:[0,0,0],sp:1},{t:.9,ar:'first',al:'first',b:{ri:50,wr:50,h:[.03,.03]}},...spin(0,1,n)]}}});
+
 /* ---------- Pirouettes en dehors: the body turns toward the raised leg, here to the right, on the left foot. */
-const TURN=['Prepare','Plié','Relevé','Turn','Finish'],DT=[1.6,.7,.9,1.25,1.4];
-/* o: from yaw, prep/plie/up/end lower bodies, arms [ar,al] for prep, plie, turn, end */
-function turn5(o){const y=o.yaw,up={ri:56,pl:0,h:UP,pe:[0,0,0],...o.up},sp=o.sp===0?0:1,Z=[0,0,0],hd=o.hd||Z,th=o.th||Z,ch=o.ch||Z,A=o.arms;
- return[{t:0,yaw:y,b:{ri:0,pl:0,pe:Z,...o.start},ar:'bas',al:'bas',ch:Z,hd:[0,-y*.8,0],sp:0},{t:.4,ar:'first',al:'first',b:{}},{t:1,b:o.prep,ar:A[0][0],al:A[0][1],hd},{t:1.25,b:{},ar:A[0][0],al:A[0][1]},
-  {t:2,yaw:y,b:o.plie,ar:A[1][0],al:A[1][1],hd,ch:Z,sp:0},{t:2.45,yaw:y-35,e:'i'},{t:2.6,b:up,ar:A[2][0],al:A[2][1],hd:th,ch,sp},{t:3,yaw:y-115,e:'l'},{t:4,yaw:y-330,e:'l'},{t:4,b:{},ar:A[2][0],al:A[2][1],hd:th,ch,sp},{t:4.3,yaw:y-360,e:'o'},
-  {t:4.55,b:o.land,ar:A[3][0],al:A[3][1],hd,ch:Z,sp:0},{t:5,b:o.end||{},ar:A[3][0],al:A[3][1]}]}
-const pir=(id,n,g,s,o={})=>MOVES.push({id,fam:'pir',n,g,d:DT,t:TURN,turn:1,...o,s:Object.fromEntries(Object.entries(s).map(([k,q])=>[k,{x:q.x,k:()=>turn5(q)}]))});
+const TURN=more(['Prepare','Plié','Relevé','Whip','Spot','Finish'],'Turn #');
+/* o: from yaw, prep/plie/up/land lower bodies, arms [ar,al] for prep, plie, turn, end. sp:0 = no spotting */
+function turn5(o,n){const y=o.yaw,up={ri:56,pl:0,h:UP,pe:[0,0,0],...o.up},sp=o.sp===0?0:1,Z=[0,0,0],hd=o.hd||Z,th=o.th||Z,ch=o.ch||Z,A=o.arms,E=4+n;
+ return[{t:0,fr:y+hd[1],b:{ri:0,pl:0,pe:Z,...o.start},ar:'bas',al:'bas',ch:Z,hd:[0,-y*.8,0],sp:0},{t:.4,ar:'first',al:'first',b:{}},{t:1,b:o.prep,ar:A[0][0],al:A[0][1],hd,sp:0},{t:1.25,b:{},ar:A[0][0],al:A[0][1]},{t:1.5,sp},
+  {t:2,b:o.plie,ar:A[1][0],al:A[1][1],hd,ch:Z},{t:2.6,b:up,ar:A[2][0],al:A[2][1],hd:th,ch},...spin(y,2,n),{t:E,b:{},ar:A[2][0],al:A[2][1],hd:th,ch},...(y?[{t:E+.4,yaw:y-360*n,e:'o'}]:[]),
+  {t:E+.55,b:o.land,ar:A[3][0],al:A[3][1],hd,ch:Z},{t:E+1,b:o.end||{},ar:A[3][0],al:A[3][1]}]}
+const pir=(id,n,g,s,o={})=>MOVES.push({id,fam:'pir',n,g,t:TURN,again:5,d:n=>[1.6,.7,.9,...spinD(Object.values(s)[0].yaw,n),1.4],turn:1,...o,s:Object.fromEntries(Object.entries(s).map(([k,q])=>[k,{x:more(q.x,q.sp===0?NOSPOT:AGAIN),k:(a,n)=>turn5(q,n)}]))});
 const LUNGE={w:'4',h:[-.03,-.1],pl:0},WIDE={w:'4w',h:[-.03,-.12],pl:0},FOURTH={yaw:-45,start:{w:'B',h:ON},prep:LUNGE,plie:{pl:.035},land:{...LUNGE,ri:0,pe:[0,0,0],pl:.03},end:{pl:0}};
 const BFOURTH={...FOURTH,prep:WIDE,land:{...FOURTH.land,...WIDE,pl:.03}};
 const FIFTH={yaw:0,start:{w:'f5',h:BOTH},prep:{},plie:{pl:.13},land:{w:'b5',h:BOTH,ri:0,pl:.13,pe:[0,0,0]},end:{pl:0}};
 const SECOND={yaw:0,start:{w:'S',h:ON},prep:{w:'2',h:[-.26,0]},plie:{pl:.11},land:{w:'b5',h:BOTH,ri:0,pl:.13,pe:[0,0,0]},end:{pl:0}};
 const BLUNGE='Fourth, crossed, {w} foot back. Lunge wide: {s} knee bent, back knee straight, weight far over the front foot. {w} arm reaches forward, {s} arm to the side, palms down. Eyes over the front hand.';
-const SPOT='Turn to the {w}, toward the raised leg, hips stacked over the standing foot. Spot the audience, not the corner you started from.';
+const FRONT='Eyes land on the audience, not the corner you started from, and wait there for the body. One real point at eye level. Neck long, head upright, hips stacked over the standing foot.';
 const LAND4='Land with control in fourth or fifth, {w} foot back. ~Arms open as the heel comes down.~';
 pir('pirouette-4th','From fourth','The basic pirouette: turn toward the raised leg, away from the standing one.',{
  b:{...BFOURTH,up:{w:'pas'},arms:[['front','sideF'],['front','sideF'],['cross','cross'],['open','open']],hd:[-3,-4,0],
-  x:[BLUNGE,'A quick deepening of the lunge. Most of the push comes from the legs and the back foot, not the arms.','Pull up over the {s} foot. {w} toe goes in front of the {s} knee or just below it, on the midline, without pressing. Turn the front hand in to the chest and close the other arm over it: rounded, slightly crossed, a little lower than first.',SPOT,LAND4]},
- v:{...FOURTH,up:{w:'pas'},plie:{pl:.06},arms:[['first','sec'],['first','sec'],['first','first'],['open','open']],
-  x:['Fourth, crossed, {w} foot back. {s} knee bent, back leg stretched with the whole foot on the floor, weight on the front leg. {w} arm curved in front, {s} arm in second.','Demi-plié on both legs, then push off with both heels.','Relevé on the {s} foot, {w} foot to cou-de-pied devant or up to the knee. {s} arm supplies the force and comes in to meet the {w} in front of the waist.','Turn to the {w}. The head is the last to leave the audience and the first to come back.','Demi-plié in fourth or fifth, {w} foot back. Arms open slightly forward of second.']}});
+  x:[BLUNGE,'A quick deepening of the lunge. Most of the push comes from the legs and the back foot, not the arms.','Pull up over the {s} foot. {w} toe goes in front of the {s} knee or just below it, on the midline, without pressing. Eyes stay on the corner while the body starts to go. Turn the front hand in to the chest and close the other arm over it: rounded, slightly crossed, a little lower than first.',WHIP,FRONT,LAND4]},
+ v:{...FOURTH,hd:[0,45,0],up:{w:'pas'},plie:{pl:.06},arms:[['first','sec'],['first','sec'],['first','first'],['open','open']],
+  x:['Fourth, crossed, {w} foot back. {s} knee bent, back leg stretched with the whole foot on the floor, weight on the front leg. {w} arm curved in front, {s} arm in second.','Demi-plié on both legs, then push off with both heels.','Relevé on the {s} foot, {w} foot to cou-de-pied devant or up to the knee. {s} arm supplies the force and comes in to meet the {w} in front of the waist.','The head is the last to leave the audience as the body turns to the {w}. Then a rapid snap round.','The head is the first to come back, eyes on a definite point at eye level.','Demi-plié in fourth or fifth, {w} foot back. Arms open slightly forward of second.']}});
 pir('pirouette-5th','From fifth','Less room to push, so the passé has to arrive fast.',{
  b:{...FIFTH,up:{w:'pas'},arms:[['first','sec'],['open','sec'],['cross','cross'],['open','open']],
-  x:['Fifth, {w} foot front, body upright. {w} arm rounded in first, {s} arm in second.','Demi-plié on both feet, knees out to the side. The {w} arm opens forward and toward the side, all on one plane.','Straight to passé: {w} toe in front of the {s} knee or just below. {s} arm comes in fast and closes over the {w}.','Turn to the {w}, hips stacked over the standing foot. Spot the audience.','Land in fifth, {w} foot now at the back, ~in demi-plié, then straighten.~']},
+  x:['Fifth, {w} foot front, body upright. {w} arm rounded in first, {s} arm in second.','Demi-plié on both feet, knees out to the side. The {w} arm opens forward and toward the side, all on one plane.','Straight to passé: {w} toe in front of the {s} knee or just below. {s} arm comes in fast and closes over the {w}. ~Think of the head turning {s} as you go, so there is something to whip from.~',WHIP,EYES,'Land in fifth, {w} foot now at the back, ~in demi-plié, then straighten.~']},
  v:{...FIFTH,up:{w:'pas'},arms:[['first','sec'],['first','sec'],['first','first'],['open','open']],
-  x:['Fifth, {w} foot front. {w} arm curved in front, {s} arm in second.','Demi-plié, then push off with both heels.','Relevé on the {s} foot, {w} foot to cou-de-pied devant or up to the knee. {s} arm supplies the force and meets the {w} in front of the waist.','Turn to the {w}. The head is the last to leave the audience and the first to come back.','Demi-plié in fifth, {w} foot back, arms slightly forward of second. Then straighten the knees.']}});
+  x:['Fifth, {w} foot front. {w} arm curved in front, {s} arm in second.','Demi-plié, then push off with both heels.','Relevé on the {s} foot, {w} foot to cou-de-pied devant or up to the knee. {s} arm supplies the force and meets the {w} in front of the waist.','The head is the last to leave the audience as the body turns to the {w}. Then a rapid snap round.','The head is the first to come back, eyes on a definite point at eye level.','Demi-plié in fifth, {w} foot back, arms slightly forward of second. Then straighten the knees.']}});
 const GR={b:'From Grant’s general description. I found no Balanchine source for this one.'};
 pir('pirouette-2nd','From second','A wide, square start. Traditionally used by men.',{
  b:{...SECOND,up:{w:'cou'},arms:[['first','sec'],['first','sec'],['first','first'],['open','open']],
-  x:['Feet in second, facing the audience. {w} arm curved in front, {s} arm in second.','Demi-plié with the weight between both feet, then push off with both heels.','Spring onto the {s} foot, drawing the {w} foot to the front of the ankle. {s} arm comes in to meet the {w}.','Turn to the {w}. ~The weight has to travel all the way over the {s} foot first~. Head leaves last, arrives first.','Demi-plié in fifth, {w} foot back. Arms open slightly forward of second.']}},{note:GR});
+  x:['Feet in second, facing the audience. {w} arm curved in front, {s} arm in second.','Demi-plié with the weight between both feet, then push off with both heels.','Spring onto the {s} foot, drawing the {w} foot to the front of the ankle. {s} arm comes in to meet the {w}.','The head leaves last, then snaps round. ~The weight has to be all the way over the {s} foot by now.~',EYES,'Demi-plié in fifth, {w} foot back. Arms open slightly forward of second.']}},{note:GR});
 pir('pirouette-cou-de-pied','Sur le cou-de-pied','The working foot stays low, at the ankle.',{
  b:{...BFOURTH,up:{w:'cou'},arms:[['front','sideF'],['front','sideF'],['cross','cross'],['open','open']],hd:[-3,-4,0],
-  x:[BLUNGE,'A quick deepening of the lunge. The push comes from the legs and the back foot.','{w} foot goes to the front of the {s} ankle instead of the knee. ~Keep the {w} knee pressed back.~ Arms close rounded and slightly crossed.',SPOT,LAND4]}},
+  x:[BLUNGE,'A quick deepening of the lunge. The push comes from the legs and the back foot.','{w} foot goes to the front of the {s} ankle instead of the knee. ~Keep the {w} knee pressed back.~ Eyes stay on the corner. Arms close rounded and slightly crossed.',WHIP,FRONT,LAND4]}},
  {note:{b:'Schorer says Balanchine used the low foot only occasionally. Grant gives it as the usual height for men.'}});
 pir('pirouette-seconde','À la seconde','The leg stays out to the side at hip height. Usually done in series.',{
  b:{...SECOND,up:{w:'S90'},arms:[['first','sec'],['first','sec'],['sec','sec'],['sec','sec']],land:{w:'S90',ri:0,pl:.1,h:ON},
-  x:['Feet in second. {w} arm curved in front, {s} arm in second.','Demi-plié in second, weight between both feet.','Spring onto the {s} foot and throw the {w} leg to second at 90°. The {w} arm opens to second and gives the force.','Turn to the {w}. Arms stay in second, eyes spot the audience.','The {s} heel lowers in demi-plié with the leg still out, ready to push straight into the next turn. After 8 or 16, pull in to a low pirouette to end.']}},{note:GR,t:['Prepare','Plié','Relevé','Turn','Plié again']});
+  x:['Feet in second. {w} arm curved in front, {s} arm in second.','Demi-plié in second, weight between both feet.','Spring onto the {s} foot and throw the {w} leg to second at 90°. The {w} arm opens to second and gives the force.','Arms stay in second. The head leaves last, then whips round; it adds force to the turn.',EYES,'The {s} heel lowers in demi-plié with the leg still out, ready to push straight into the next turn. After 8 or 16, pull in to a low pirouette to end.']}},{note:GR,t:more(['Prepare','Plié','Relevé','Whip','Spot','Plié again'],'Turn #')});
 pir('pirouette-attitude','En attitude','Turn in a held pose: raised leg bent behind, knee higher than the foot.',{
  b:{...BFOURTH,up:{w:'att',pe:[16,-14,-8]},arms:[['front','sideF'],['front','sideF'],['highB','sec'],['open','open']],hd:[-3,-4,0],ch:[2,-4,0],
-  x:[BLUNGE,'A quick deepening of the lunge. The push comes from the legs and the back foot.','Arrive in attitude at once: {w} leg bent behind, knee higher than the foot. {w} arm high, {s} arm to the side.','Turn to the {w} without changing the shape. Balanchine treated this as a pirouette, so spot the audience.',LAND4]},
+  x:[BLUNGE,'A quick deepening of the lunge. The push comes from the legs and the back foot.','Arrive in attitude at once: {w} leg bent behind, knee higher than the foot. {w} arm high, {s} arm to the side.','Balanchine treated this as a pirouette, so it spots. The head whips; the rest of the shape doesn’t change.',FRONT,LAND4]},
  v:{...FOURTH,up:{w:'att',pe:[22,-6,-4]},plie:{pl:.06},arms:[['front','sec'],['front','sec'],['high','sec'],['open','open']],ch:[8,0,0],th:[-4,28,-6],sp:0,
-  x:['Fourth, crossed, {w} foot back. {w} arm forward or curved in front of the waist, {s} arm to the side.','Demi-plié, then push off with both heels.','Relevé into attitude croisée at once: {w} leg bent behind, {w} arm high, {s} arm to the side.','Turn to the {w} holding the pose. The head does not spot.',LAND4]}});
+  x:['Fourth, crossed, {w} foot back. {w} arm forward or curved in front of the waist, {s} arm to the side.','Demi-plié, then push off with both heels.','Relevé into attitude croisée at once: {w} leg bent behind, {w} arm high, {s} arm to the side.','No whip. The head does not spot: it holds the pose and travels with the body.','Head and body come round together.',LAND4]}});
 pir('pirouette-arabesque','En arabesque','Take the pose, then turn it. The one turn with no spotting.',{
  b:{...BFOURTH,up:{w:'B92',pe:[24,-14,-7]},arms:[['front','sideF'],['front','sideF'],['front','sideF'],['open','open']],hd:[-3,-4,0],ch:[5,0,0],th:[-4,-6,0],sp:0,
-  x:['Fourth, crossed, {w} foot back. {w} arm forward, {s} arm to the side, weight on the front leg.','Push off with both heels. The back leg stays stretched.','Relevé straight into third arabesque. {s} arm and hand give a push toward the {w}, staying in place.','Assume the pose and simply turn it. No spotting: the head stays still, eyes following the front hand.','~Lower the heel, then bring the leg down to fourth.~']}});
+  x:['Fourth, crossed, {w} foot back. {w} arm forward, {s} arm to the side, weight on the front leg.','Push off with both heels. The back leg stays stretched.','Relevé straight into third arabesque. {s} arm and hand give a push toward the {w}, staying in place.','Assume the pose and simply turn it. No spotting: a whip would break the line.','Head and body come round together, eyes following the front hand.','~Lower the heel, then bring the leg down to fourth.~']}},{t:more(['Prepare','Plié','Relevé','First half','Second half','Finish'],'Turn #')});

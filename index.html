@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Ballet body positions in 3D</title>
-<meta name="claude:search" content="Interactive 3D explainer of the eight ballet body positions: croisé devant, à la quatrième devant, écarté, effacé, à la seconde, épaulé, à la quatrième derrière and croisé derrière. Animated dancers build each pose in four steps, with Vaganova and Balanchine side by side and Cecchetti as baseline. Lifelike anatomical dancers, each female or male. Turn the dancers, scrub the animation, swap legs or lift the leg. Pink stage, blue working leg.">
+<title>Ballet movement library</title>
+<meta name="description" content="A 3D reference for ballet movements: body positions, arabesques and pirouettes en dehors, broken into steps you can replay, slow down and see from any side.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,600&family=Instrument+Sans:wght@400;600&display=swap">
 <style>
@@ -19,12 +19,12 @@ p{margin:0}a{color:inherit}
 button{font:600 15px/1.2 inherit;font-family:inherit;color:inherit;background:none;border:1.5px solid var(--line);border-radius:22px;min-height:44px;padding:8px 16px;cursor:pointer}
 button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 button:focus-visible,input:focus-visible,canvas:focus-visible,a:focus-visible{outline:3px solid var(--leg);outline-offset:2px}
-.wrap{max-width:1240px;margin:auto;padding-inline:max(16px,3vw)}
+.wrap{max-width:1400px;margin:auto;padding-inline:max(16px,3vw)}
 header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;padding-block:16px}
 .row{display:flex;flex-wrap:wrap;gap:8px}
-#pos{display:flex;gap:8px;overflow-x:auto;padding-block:4px 10px;scrollbar-width:thin}
-#pos button{flex:none}
-#pos .x{border-style:dashed}
+#lib{display:flex;flex-wrap:wrap;gap:4px 22px;padding-bottom:10px}
+.grp{display:contents}.fam{border:0;border-radius:0;padding:8px 0;font-size:17px;border-bottom:3px solid transparent}.fam[aria-expanded=true]{border-color:var(--leg);font-weight:600}
+.list{order:1;flex:0 0 100%;display:flex;gap:8px;overflow-x:auto;padding-block:8px;scrollbar-width:thin}.list button{flex:none}
 #main{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;padding-bottom:36px}
 #stage{position:relative;height:clamp(390px,60vh,670px)}
 canvas{display:block;width:100%;height:calc(100% - 80px);touch-action:pan-y;cursor:grab;border-radius:6px}
@@ -40,12 +40,14 @@ li{border-bottom:1.5px solid var(--line)}
 li>button{display:block;width:100%;text-align:left;border:0;border-radius:0;padding:12px 10px;font-weight:400;font-size:16px;line-height:1.45}
 li b{display:block;margin-bottom:2px}
 li.now>button{background:var(--panel)}li.now>button>b{color:var(--leg)}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-.two i,.src{font-style:normal;font-size:14px;display:block;opacity:.8}
+.src{font-size:14px;opacity:.8}
+summary h2{display:inline}summary{cursor:pointer;font-weight:600;padding:12px 0}#sch{margin-top:8px}#sch p{margin-top:6px}h4{margin:18px 0 0;font-size:17px}#style{padding-block:4px}
+[hidden]{display:none!important}
 u{text-decoration:underline dotted;text-underline-offset:3px}
-@media(min-width:980px){#main{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:36px}#stage{height:min(66vh,690px);min-height:460px}}
+@media(min-width:1240px){#page{display:grid;grid-template-columns:200px minmax(0,1fr);gap:36px;align-items:start}#lib{display:block;position:sticky;top:12px;padding-top:6px}.grp{display:block;margin-bottom:10px}.fam{border:0;text-align:left;width:100%}.list{display:block;padding:0 0 6px;overflow:visible}.list button{display:block;width:100%;text-align:left;border:0;border-radius:6px;min-height:36px;padding:7px 12px;font-weight:400}}
+@media(min-width:980px){#main{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:36px}#stage{height:min(66vh,690px);min-height:460px}#main>section:first-child{position:sticky;top:12px;align-self:start}}
 @media(max-width:979px){#stage{height:min(64vh,calc(58vw + 170px));min-height:380px}}
-#diff{background:var(--panel);padding-block:clamp(32px,5vw,60px)}
+#diff{background:var(--panel);padding-block:20px}
 table{width:100%;border-collapse:collapse;margin-top:22px}
 th,td{text-align:left;vertical-align:top;padding:14px 18px 14px 0;border-top:1.5px solid var(--line)}
 thead th{border:0;font-size:18px;padding-block:0 10px}tbody th{width:7.5em}
@@ -55,18 +57,17 @@ thead th{border:0;font-size:18px;padding-block:0 10px}tbody th{width:7.5em}
 </style>
 </head>
 <body>
-<header class="wrap"><h1>Ballet body positions</h1>
-<div class="row" id="style" role="group" aria-label="School"></div></header>
-<nav class="wrap" aria-label="Positions"><div id="pos"></div></nav>
-<main class="wrap" id="main">
+<header class="wrap"><h1>Ballet movement library</h1></header>
+<div class="wrap" id="page"><nav id="lib" aria-label="Movements"></nav>
+<main id="main">
 <section aria-label="3D stage">
 <div id="stage"><canvas id="c" tabindex="0" aria-label="3D dancers. Drag or use the arrow keys to turn them."></canvas><div id="msg">Loading the dancers…</div><div class="tag" id="t0"></div><div class="tag" id="t1"></div></div>
 <div id="bar"><button id="play">Pause</button><input id="scrub" type="range" min="0" max="4" step="0.01" value="4" aria-label="Animation progress"></div>
 <div class="row" id="views"></div>
 </section>
-<section aria-live="off"><h3 id="name"></h3><p id="gist"></p><ol id="steps"></ol><p class="src" id="flag" style="margin-top:12px"></p></section>
-</main>
-<section id="diff"><div class="wrap"><h2>What changes between the schools</h2>
+<section aria-live="off"><h3 id="name"></h3><p id="gist"></p><ol id="steps"></ol><p class="src" id="flag" style="margin-top:12px"></p><details id="sch"><summary id="sum"></summary><div class="row" id="style" role="group" aria-label="School shown on stage"></div><div id="rows"></div></details></section>
+</main></div>
+<section id="diff"><details class="wrap"><summary><h2>What changes between the schools</h2></summary>
 <table><thead><tr><th></th><th>Vaganova</th><th>Balanchine</th></tr></thead><tbody>
 <tr><th>Count</th><td data-l="Vaganova">11. Écarté, effacé and épaulé each split into devant and derrière.</td><td data-l="Balanchine">No numbered list found. Schorer teaches four orientations: en face, croisé, effacé, écarté.</td></tr>
 <tr><th>Torso</th><td data-l="Vaganova">Leans with the pose: away from the leg in écarté, back in effacé devant, forward in effacé derrière.</td><td data-l="Balanchine">Stays straight. Croisé and effacé are not tilted forward or back.</td></tr>
@@ -74,194 +75,16 @@ thead th{border:0;font-size:18px;padding-block:0 10px}tbody th{width:7.5em}
 <tr><th>Head</th><td data-l="Vaganova">Turned and inclined, eyes often following a hand.</td><td data-l="Balanchine">Neck curved and head slanted so the cheek comes forward. “Ask for a kiss” in croisé, “offer the cheek” in effacé.</td></tr>
 <tr><th>Hands</th><td data-l="Vaganova">Soft and grouped, thumb tucked in.</td><td data-l="Balanchine">Rounded, as if holding a small ball, with the fingers separated.</td></tr>
 <tr><th>Arabesque</th><td data-l="Vaganova">Strongly arched back, body inclined forward from the waist.</td><td data-l="Balanchine">Hip open to the audience, side arm pressed back, reaching both ways.</td></tr>
-</tbody></table></div></section>
+<tr><th>Pirouette</th><td data-l="Vaganova">Rounded arms from the start. Weight on the front leg, back leg stretched.</td><td data-l="Balanchine">Wide lunge with a straight back knee and long, palms-down arms, so the turn comes as a surprise. Always spots front.</td></tr>
+</tbody></table></details></section>
 <section class="wrap" id="notes">
-<div><h2>How solid is this</h2><p>Cecchetti and Vaganova poses follow Gail Grant’s written entries and drawings. Balanchine poses follow published excerpts of Suki Schorer’s book; I couldn’t open the full chapters.</p><p>Text with a <u>dotted underline</u> is inferred, not sourced. Check it with a teacher. Joint angles are my reading of the descriptions, since no source gives degrees. Female and male figures share the same poses.</p><p>The bodies are morphed and rigged from <a href="https://static.makehumancommunity.org/about/license.html">MakeHuman</a>’s CC0 anatomy, skin and hair. Real feet, spines and turnout vary; this rig doesn’t show muscle engagement.</p></div>
-<div><h2>Sources</h2><p>Gail Grant, <a href="https://ia600504.us.archive.org/17/items/GailGrantBalletDictionary/Gail%20grant%20ballet%20dictionary.pdf">Technical Manual and Dictionary of Classical Ballet</a>, 3rd ed.</p><p>Suki Schorer, excerpts: <a href="https://sab.org/scenes/suki-says-part-3-epaulementorientation-of-the-body-to-the-front/">épaulement</a>, <a href="https://sab.org/scenes/suki-says-part-1-balanchine-hands/">hands</a>, <a href="https://www.thefreelibrary.com/Croise+Suki+Schorer+on+Balanchine+Technique+(Fifth+in+a+series)-a061933417">croisé</a>.</p><p>Wikipedia, <a href="https://en.wikipedia.org/wiki/Balanchine_technique">Balanchine technique</a> (arabesque). Broche Ballet, <a href="https://brocheballet.com/questions/vaganova-vs-balanchine-difference/">Vaganova vs. Balanchine</a> (hands).</p></div>
+<div><h2>How solid is this</h2><p>The default is Balanchine. His pirouettes and body directions follow published excerpts of Suki Schorer’s book; I couldn’t open the full chapters. Vaganova, Cecchetti and general entries follow Gail Grant’s dictionary and drawings.</p><p>Text with a <u>dotted underline</u> is inferred, not sourced. Check it with a teacher. Joint angles, timing and force are my reading of the descriptions, since no source gives numbers. Turns are slower than real ones.</p><p>Dancers turn on demi-pointe. The bodies are morphed and rigged from <a href="https://static.makehumancommunity.org/about/license.html">MakeHuman</a>’s CC0 anatomy. Real feet, spines and turnout vary; this rig doesn’t show muscle engagement.</p></div>
+<div><h2>Sources</h2><p>Suki Schorer, excerpts: <a href="https://sab.org/scenes/suki-says-part-7-pirouettes/">pirouettes and other turns</a>, <a href="https://sab.org/scenes/suki-says-part-3-epaulementorientation-of-the-body-to-the-front/">épaulement</a>, <a href="https://sab.org/scenes/suki-says-part-1-balanchine-hands/">hands</a>, <a href="https://www.thefreelibrary.com/Croise+Suki+Schorer+on+Balanchine+Technique+(Fifth+in+a+series)-a061933417">croisé</a>.</p><p>Gail Grant, <a href="https://ia600504.us.archive.org/17/items/GailGrantBalletDictionary/Gail%20grant%20ballet%20dictionary.pdf">Technical Manual and Dictionary of Classical Ballet</a>, 3rd ed.</p><p>Dance Magazine, <a href="https://dance-teacher.com/theory-practice-how-to-master-the-pirouette/">3 approaches to the pirouette</a>. Dance Spirit, <a href="https://dancespirit.com/pirouettes-from-fifth/">pirouettes from fifth</a>. Wikipedia, <a href="https://en.wikipedia.org/wiki/Balanchine_technique">Balanchine technique</a> and <a href="https://en.wikipedia.org/wiki/Arabesque_(ballet_position)">arabesque</a>. Broche Ballet, <a href="https://brocheballet.com/questions/vaganova-vs-balanchine-difference/">hands</a>.</p></div>
 </section>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="dancer.js"></script>
-<script>
-{
-/* ---------- Data. Everything is written for the RIGHT leg working; "Left leg" mirrors it.
-   {w} = working side, {s} = supporting side. ~text~ = inferred, not sourced.
-   yaw: + turns toward the dancer's left (screen right). leg: F front, S side, B back.
-   ar/al: right/left arm shape. ch: chest [pitch fwd+, yaw left+, tilt right+]. hd: head, same order. */
-const P=[
-{id:'croise-devant',n:'Croisé devant',g:'Crossed in front. The legs look crossed to the audience.',yaw:45,leg:'F',
- l:'Leg nearer the audience ({w}) points to fourth front.',
- v:{ar:'low',al:'high',ch:[0,6,2],hd:[0,-58,9],a:'{s} arm high, {w} arm low to the side: the low arm matches the working leg.',h:'Torso upright. Head turns and inclines over the {w} shoulder, toward the low arm.'},
- b:{ar:'sec',al:'highB',ch:[0,5,0],hd:[-3,-64,16],a:'{s} (upstage) arm in high fifth, framing the face. ~{w} arm in second.~',h:'Body straight. Neck curves, head slants to the {w} shoulder, cheek forward.'},
- c:{ar:'low',al:'high',ch:[0,5,8],hd:[0,-50,15],a:'{s} arm high, {w} arm low, on the side of the working leg.',h:'Body and head both incline slightly toward the low arm.'}},
-{id:'quatrieme-devant',n:'À la quatrième devant',g:'To the fourth, in front. Square to the audience.',yaw:0,leg:'F',
- l:'{w} leg points straight to fourth front.',
- v:{ar:'sec',al:'sec',ch:[0,0,0],hd:[0,0,0],a:'Both arms in second, elbows slightly rounded.',h:'Head and torso face front.'},
- b:{ar:'secB',al:'secB',ch:[0,0,0],hd:[-3,0,0],a:'Both arms in second, ~reaching wider~.',h:'~Head and torso face front.~'},
- c:{ar:'sec',al:'sec',ch:[0,0,0],hd:[0,0,0],a:'Both arms in second.',h:'Head and torso face front.'}},
-{id:'ecarte',n:'Écarté',n2:'Écarté devant',g:'Thrown wide apart. A flat, open diagonal.',yaw:45,leg:'S',
- l:'Leg nearer the audience ({w}) points to second, along the other diagonal.',
- v:{ar:'high',al:'low',ch:[0,0,-9],hd:[-20,-52,0],a:'{w} arm high on the side of the working leg, {s} arm in demi-second.',h:'Body leans away from the leg. Head turns {w}, eyes up at the {w} hand.'},
- b:{ar:'high',al:'secB',ch:[0,0,0],hd:[-12,-52,4],a:'~{w} arm high, {s} arm in second.~',h:'Hips and shoulders stay flat on the diagonal. ~Head lifts toward the high arm.~'},
- c:{ar:'high',al:'low',ch:[0,0,0],hd:[-18,-50,0],a:'{w} arm high on the side of the working leg, {s} arm low.',h:'Torso perpendicular. Head lifts and turns to the raised arm, eyes into the palm.'}},
-{id:'efface',n:'Effacé',n2:'Effacé devant',g:'Shaded. The legs look open, not crossed.',yaw:-45,leg:'F',
- l:'Leg farther from the audience ({w}) points to fourth front.',
- v:{ar:'low',al:'high',ch:[-7,-4,0],hd:[-6,50,-9],a:'{s} arm high, {w} arm low: the low arm matches the working leg.',h:'Body leans slightly back. Head inclines toward the high arm, eyes to the audience.'},
- b:{ar:'sec',al:'highB',ch:[0,-4,0],hd:[-11,54,-12],a:'~{s} arm in high fifth, {w} arm in second.~',h:'Body not tilted back. Head lifts gently and offers the cheek.'},
- c:{ar:'low',al:'high',ch:[-9,-3,0],hd:[0,42,-13],a:'{s} arm high, {w} arm low, on the side of the working leg.',h:'Body leans slightly back from the waist. Head inclines to the high arm, eyes to the audience.'}},
-{id:'seconde',n:'À la seconde',g:'To the second. Square to the audience, leg to the side.',yaw:0,leg:'S',
- l:'{w} leg points directly to second.',
- v:{ar:'sec',al:'sec',ch:[0,0,0],hd:[0,0,0],a:'Both arms in second, elbows slightly rounded.',h:'Head and torso face front.'},
- b:{ar:'secB',al:'secB',ch:[0,0,0],hd:[-3,0,0],a:'Both arms in second, ~reaching wider~.',h:'~Head and torso face front.~'},
- c:{ar:'sec',al:'sec',ch:[0,0,0],hd:[0,0,0],a:'Both arms in second.',h:'Head and torso face front.'}},
-{id:'epaule',n:'Épaulé',n2:'Épaulé devant',g:'Shouldered. A second arabesque aimed at the corner.',yaw:45,leg:'B',
- l:'Leg nearer the audience ({w}) extends to fourth back.',
- v:{ar:'front',al:'back',ch:[4,0,0],hd:[0,-52,7],a:'{w} arm, nearer the audience, reaches forward. {s} arm goes back.',h:'Shoulders square to the corner. Head turns to the audience.'},
- b:{ar:'front',al:'backB',ch:[2,4,0],hd:[-5,-48,8],pel:-22,a:'~{w} arm reaches forward~, side arm pressed back.',h:'Hip opens to the audience. ~Head turns to the audience.~'},
- c:{ar:'front',al:'back',ch:[0,0,0],hd:[0,-52,12],a:'{w} arm, nearer the audience, extends forward. {s} arm goes back.',h:'Shoulders square to the corner. Head inclines and turns to the audience.'}},
-{id:'quatrieme-derriere',n:'À la quatrième derrière',g:'To the fourth, behind. Square to the audience.',yaw:0,leg:'B',
- l:'{w} leg points straight to fourth back.',
- v:{ar:'sec',al:'sec',ch:[0,0,0],hd:[0,0,0],a:'Both arms in second, elbows slightly rounded.',h:'Head and torso face front.'},
- b:{ar:'secB',al:'secB',ch:[0,0,0],hd:[-3,0,0],a:'Both arms in second, ~reaching wider~.',h:'~Head and torso face front.~'},
- c:{ar:'sec',al:'sec',ch:[0,0,0],hd:[0,0,0],a:'Both arms in second.',h:'Head and torso face front.'}},
-{id:'croise-derriere',n:'Croisé derrière',g:'Crossed behind. The schools disagree on the arms.',yaw:-45,leg:'B',
- l:'Leg farther from the audience ({w}) points to fourth back.',
- v:{ar:'high',al:'low',ch:[0,-6,0],hd:[0,56,-10],a:'{w} arm high, the same side as the working leg. {s} arm low.',h:'Torso erect. Head turns and inclines toward the low arm.'},
- b:{ar:'highB',al:'sec',ch:[0,-5,0],hd:[-3,64,-16],a:'{w} (upstage) arm in high fifth, framing the face. ~{s} arm in second.~',h:'Body straight. Neck curves, head slants to the {s} shoulder, cheek forward.'},
- c:{ar:'low',al:'high',ch:[0,0,12],hd:[2,46,15],a:'Reversed from the other schools: {s} arm high, {w} arm low, same side as the leg.',h:'Body and head incline to the low arm, looking out under the high arm.'}},
-{id:'ecarte-derriere',x:1,n:'Écarté derrière',g:'Écarté with the far leg, line running upstage.',yaw:-45,leg:'S',
- l:'Leg farther from the audience ({w}) points to second.',
- v:{ar:'high',al:'low',ch:[0,0,-10],hd:[14,56,-5],a:'{w} arm high on the side of the working leg, {s} arm in demi-second.',h:'Body leans away from the leg. Head turns {s}, eyes down along the {s} arm.'}},
-{id:'efface-derriere',x:1,n:'Effacé derrière',g:'The exact opposite of effacé devant.',yaw:45,leg:'B',
- l:'Leg nearer the audience ({w}) points to fourth back.',
- v:{ar:'high',al:'low',ch:[8,3,0],hd:[-20,-48,0],a:'{w} arm high, the same side as the working leg. {s} arm low.',h:'Body leans slightly forward over the supporting leg. Eyes into the high palm.'},
- b:{ar:'highB',al:'sec',ch:[0,4,0],hd:[-11,-54,12],a:'~{w} arm in high fifth, {s} arm in second.~',h:'Body not tilted forward. Head lifts gently and offers the cheek.'}},
-{id:'epaule-derriere',x:1,n:'Épaulé derrière',g:'Épaulé turned to a back corner.',yaw:135,leg:'B',
- l:'Leg nearer the audience ({w}) extends to fourth back.',
- v:{ar:'front',al:'back',ch:[4,-4,0],hd:[0,-62,5],a:'{w} arm reaches forward, {s} arm goes back.',h:'Same shape as épaulé, seen from behind. Head turns to the audience.'}}];
-const ST={both:'Vaganova + Balanchine',v:'Vaganova',b:'Balanchine',c:'Cecchetti'};
-const $=i=>document.getElementById(i),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
-let pos=P[0],sty='both',p=4,play=!still,hold=0,left=false,air=false,guides=true,slow=false,step=-1;
-let az=0,el=11,azT=0,elT=11;
-const sex={v:'f',b:'m',c:'f'};
-try{Object.assign(sex,JSON.parse(localStorage.getItem('ballet-figures')||'{}'))}catch(e){}
-
-/* ---------- Text panel */
-const shown=()=>(sty==='both'?['v','b']:[sty]).filter(s=>pos[s]);
-const say=t=>t.replace(/\{w\}/g,left?'left':'right').replace(/\{s\}/g,left?'right':'left').replace(/(^|\. )(~?)([a-z])/g,(m,a,b,c)=>a+b+c.toUpperCase()).replace(/~(.+?)~/g,'<u>$1</u>');
-function facing(s){
- const y=pos.yaw;if(!y)return'Square to the audience.';
- const toLeft=(y>0)!==left,up=Math.abs(y)>90;
- const n=s==='v'?(up?(toLeft?6:4):(toLeft?8:2)):s==='c'?(toLeft?2:1):0;
- return`Turn to the ${up?'back':'front'} corner on your ${toLeft?'left':'right'}${n?` (${s==='v'?'point':'corner'} ${n})`:''}.`}
-function text(){
- const S=shown(),two=S.length>1,o=pos[S[0]];
- $('name').textContent=sty==='v'&&pos.n2||pos.n;$('gist').textContent=pos.g;
- const pair=k=>two?`<span class="two">${S.map(s=>`<span><i>${ST[s]}</i>${say(pos[s][k])}</span>`).join('')}</span>`:say(o[k]);
- const rows=[['Direction',facing(S.includes('v')?'v':S[0])],['Leg',say(pos.l)],['Arms',pair('a')],['Torso and head',pair('h')]];
- $('steps').innerHTML=rows.map((r,i)=>`<li><button data-i="${i}"><b>${r[0]}</b>${r[1]}</button></li>`).join('');
- $('flag').textContent=pos.x&&sty==='both'&&!two?'Vaganova only: I found no Balanchine description of this one.':pos.id==='epaule'&&S.includes('b')?'Balanchine sources don’t list épaulé. This shows the closest arabesque.':'';
- $('style').innerHTML=Object.entries(ST).map(([k,n])=>`<button data-s="${k}" aria-pressed="${k===sty}">${n}</button>`).join('');
- $('pos').innerHTML=P.filter(q=>!q.x||(sty==='both'?q.v:q[sty])).map(q=>`<button data-p="${q.id}" class="${q.x?'x':''}" aria-pressed="${q===pos}">${sty==='v'&&q.n2||q.n}</button>`).join('');
- [0,1].forEach(i=>{const k=S[i];$('t'+i).innerHTML=k?`${two?ST[k]:''}<div role="group" aria-label="${ST[k]} figure">${[['f','Female'],['m','Male']].map(([v,n])=>`<button data-k="${k}" data-v="${v}" aria-pressed="${sex[k]===v}">${n}</button>`).join('')}</div>`:''});
- step=-1}
-$('stage').addEventListener('click',e=>{const{k,v}=e.target.dataset;if(!v)return;sex[k]=v;try{localStorage.setItem('ballet-figures',JSON.stringify(sex))}catch(e){}text();$('stage').querySelector(`[data-k=${k}][data-v=${v}]`).focus()});
-function tools(){
- const near=(a,e)=>Math.abs(azT-a)<1&&Math.abs(elT-e)<1;
- const b=(id,n,on)=>`<button id="${id}" aria-pressed="${on}">${n}</button>`;
- $('views').innerHTML=b('vf','Audience',near(0,11))+b('vs','Side',near(90,11))+b('vb','Behind',near(180,11))+b('vt','Above',near(0,78))+b('air','Leg in the air',air)+b('left','Left leg',left)+b('gd','Guides',guides)+b('slow','Slow',slow)}
-function go(id){const q=P.find(q=>q.id===id);if(!q)return;pos=q;if(!shown().length)sty=pos.b?'both':'v';if(still)p=4;else{p=0;hold=0;play=true}text()}
-$('style').onclick=e=>{const s=e.target.dataset.s;if(!s)return;sty=s;if(!shown().length)pos=P.find(q=>q.id===pos.id.replace('-derriere',''))||P[0];text();$('style').querySelector(`[data-s=${s}]`).focus()};
-$('pos').onclick=e=>{const id=e.target.dataset.p;if(!id)return;const sc=$('pos').scrollLeft;go(id);history.replaceState(null,'','#'+id);$('pos').scrollLeft=sc;$('pos').querySelector(`[data-p="${id}"]`).focus({preventScroll:true})};
-$('steps').onclick=e=>{const b=e.target.closest('button');if(!b)return;p=still?+b.dataset.i+1:+b.dataset.i;hold=0;stopAt=+b.dataset.i+1;play=!still};
-let stopAt=0;
-$('play').onclick=()=>{stopAt=0;play=!play;if(play&&p>=4){p=0;hold=0}};
-$('scrub').oninput=e=>{play=false;stopAt=0;p=+e.target.value};
-$('views').onclick=e=>{const id=e.target.id;const v={vf:[0,11],vs:[90,11],vb:[180,11],vt:[0,78]}[id];
- if(v)[azT,elT]=v;else if(id==='air')air=!air;else if(id==='left'){left=!left;text()}else if(id==='gd')guides=!guides;else if(id==='slow')slow=!slow;else return;tools();$(id).focus()};
-addEventListener('hashchange',()=>go(location.hash.slice(1)));
-if(P.some(q=>q.id===location.hash.slice(1)))pos=P.find(q=>q.id===location.hash.slice(1));
-text();tools();
-
-/* ---------- 3D */
-if(!window.THREE)$('msg').textContent='The 3D library didn’t load. The written steps still work.';
-else try{
-const R=RAD;
-const ren=new T.WebGLRenderer({canvas:$('c'),antialias:true,alpha:true});
-ren.setPixelRatio(Math.min(devicePixelRatio,2));ren.outputEncoding=T.sRGBEncoding;ren.shadowMap.enabled=true;ren.shadowMap.type=T.PCFShadowMap;
-const scene=new T.Scene(),cam=new T.PerspectiveCamera(20,1,.1,60);
-ren.toneMapping=T.LinearToneMapping;ren.toneMappingExposure=.74;
-{const env=new T.Scene(),box=(c,i,x,y,z,w,h,d)=>{const m=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshBasicMaterial({color:new T.Color(c).multiplyScalar(i)}));m.position.set(x,y,z);env.add(m)};
- env.add(new T.Mesh(new T.SphereGeometry(12,32,16),new T.MeshBasicMaterial({color:0x6d6364,side:T.BackSide})));box(0xfff6ee,4.5,-4,5,5,3.5,3.5,.2);box(0xffffff,3,0,8,0,6,.2,6);box(0xffe9e4,3,6,2,2,.2,5,4);box(0xdfe6ff,4,2,4,-7,5,3,.2);box(0xb9797c,1,0,-4,0,14,.2,14);
- const pm=new T.PMREMGenerator(ren);scene.environment=pm.fromScene(env,.03).texture}
-const sun=new T.DirectionalLight(0xfff0e2,1.5),rim=new T.DirectionalLight(0xe6ebff,.7);rim.position.set(2.5,3.5,-4);
-sun.position.set(-1.1,4.4,5.6);sun.target.position.set(0,.8,0);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0006;sun.shadow.normalBias=.012;sun.shadow.radius=3.5;
-Object.assign(sun.shadow.camera,{left:-2.3,right:2.3,top:1.9,bottom:-1.9,near:2,far:11});scene.add(sun,sun.target,rim);
-
-function floor(kind){const s=1024,c=document.createElement('canvas');c.width=c.height=s;const tx=new T.CanvasTexture(c);tx.anisotropy=8;tx.encoding=T.sRGBEncoding;
- const m=new T.Mesh(new T.PlaneGeometry(2.02,2.02),new T.MeshBasicMaterial({map:tx,toneMapped:false}));m.rotation.x=-Math.PI/2;
- m.draw=(k=kind)=>{const g=c.getContext('2d'),ink=css('--ink');g.fillStyle=css('--mat');g.fillRect(0,0,s,s);g.strokeStyle=ink;g.lineWidth=4;g.globalAlpha=.45;
-  g.beginPath();g.rect(90,90,844,844);g.moveTo(90,90);g.lineTo(934,934);g.moveTo(934,90);g.lineTo(90,934);g.stroke();g.globalAlpha=1;
-  g.fillStyle=ink;g.font='600 58px "Instrument Sans",sans-serif';g.textAlign='center';g.textBaseline='middle';
-  const word=(t,x,y)=>{g.save();g.translate(x,y);g.scale(1,1.7);g.fillText(t,0,0);g.restore()};
-  const N={v:{1:[1,2],2:[0,2],3:[0,1],4:[0,0],5:[1,0],6:[2,0],7:[2,1],8:[2,2]},c:{1:[0,2],2:[2,2],3:[2,0],4:[0,0],5:[1,2],6:[2,1],7:[1,0],8:[0,1]},b:{}}[k];
-  for(const i in N){const[x,y]=N[i];if(i===(k==='v'?'1':'5'))continue;word(i,46+x*466,46+y*466)}
-  word('Audience'+(k==='v'?' (1)':k==='c'?' (5)':''),512,972);tx.needsUpdate=true};return m}
-const probe=document.createElement('i');probe.hidden=true;document.body.append(probe);
-const css=n=>{probe.style.color=`var(${n})`;return getComputedStyle(probe).color};
-
-class Dancer{constructor(k){this.k=k;const g=this.g=new T.Group(),b=this.b=new T.Group();scene.add(g);g.add(this.f=floor(k),b);this.accent={value:new T.Color()};
- const sh=new T.Mesh(new T.PlaneGeometry(2.02,2.02),new T.ShadowMaterial({opacity:.3,color:0x2a0010}));sh.rotation.x=-Math.PI/2;sh.position.y=.002;sh.receiveShadow=true;g.add(sh);
- const im=this.im=new T.MeshBasicMaterial({toneMapped:false,side:T.DoubleSide}),p=new T.Shape();p.moveTo(-.014,.28);p.lineTo(-.014,.8);p.lineTo(-.055,.8);p.lineTo(0,.92);p.lineTo(.055,.8);p.lineTo(.014,.8);p.lineTo(.014,.28);
- const ar=this.ar=new T.Mesh(new T.ShapeGeometry(p),im);ar.rotation.x=Math.PI/2;ar.position.y=.006;b.add(ar);
- this.gz=new T.Group();for(let i=0;i<7;i++){const o=new T.Mesh(new T.SphereGeometry(.0065,8,8),im);o.position.set(0,0,.2+i*.05);this.gz.add(o)}
- this.cur=null;this.sx='';this.have={}}
- theme(){this.f.draw();this.im.color.set(css('--ink')).convertSRGBToLinear();this.accent.value.set(css('--leg')).convertSRGBToLinear()}
- dress(){const x=sex[this.k];if(this.sx===x)return;this.sx=x;const show=f=>{if(this.sx!==x)return;if(this.fig)this.b.remove(this.fig.g);this.fig=f;this.b.add(f.g);f.head.add(this.gz);this.gz.position.copy(f.eye);this.cur=null;const m=$('msg');if(m)m.remove()};
-  if(this.have[x])return show(this.have[x]);
-  figure(this.k,x,this.accent).then(f=>show(this.have[x]=f)).catch(e=>{console.error(e);this.sx='';const m=$('msg');if(m)m.textContent='The dancers didn’t load. Reload the page to try again.';else sex[this.k]=x==='f'?'m':'f',text();this.sx=sex[this.k]})}
- target(){const q=pos[this.k]||pos.v,f=this.fig,E=i=>{const t=Math.min(1,Math.max(0,p-i));return t*t*(3-2*t)},e1=E(0),e2=E(1),e4=E(3),F=pos.leg,mix=(a,b,t)=>a.map((x,i)=>x+(b[i]-x)*t);
-  const back=F==='B',L=f.L1+f.L2,sh=-f.HX*.72,hip=V(-f.HX+sh,f.hipY,0),reach=dx=>Math.sqrt(Math.max(.01,(L+f.FL)**2-(f.hipY-.012)**2-dx*dx));
-  let toe=F==='F'?V(.012,.012,reach(hip.x)):F==='B'?V(.004,.012,-reach(hip.x)):V(hip.x-reach(.03),.012,.03),d=toe.clone().sub(hip).normalize();
-  if(air)d={F:V(.1,.02,1),S:V(-1,.12,.14),B:V(.06,0,-1)}[F].normalize();
-  const an=mix([.034,f.AH,back?-.082:.078],hip.clone().addScaledVector(d,L).toArray(),e2),fd=mix([-.95,0,.3],d.toArray(),e2),al=air&&back?e2:0;
-  const t3=Math.min(1,Math.max(0,p-2)),s1=Math.min(1,t3/.42),s2=Math.max(0,(t3-.42)/.58),sm=t=>t*t*(3-2*t);
-  const arm=n=>ARMS[n].flatMap((v,i)=>mix(mix(ARMS.bas[i].toArray(),ARMS.first[i].toArray(),sm(s1)),v.toArray(),sm(s2)));
-  return[pos.yaw*e1,...an,...fd,e2,sh*e2,al*18,(q.pel||0)*e2,...q.ch.map((x,i)=>x*e4+(i?0:-al*8)),...q.hd.map((x,i)=>x*e4-(i?0:al*6)),...arm(q.ar),...arm(q.al)]}
- update(dt){this.dress();const f=this.fig;this.ar.visible=guides;if(!f)return;const t=this.target();if(!this.cur||still)this.cur=t;else{const k=1-Math.exp(-dt*9);this.cur=this.cur.map((x,i)=>x+(t[i]-x)*k)}
-  const c=this.cur;let i=0;const n=()=>c[i++],v3=()=>V(n(),n(),n());
-  const yaw=n(),ankle=v3(),foot=v3().normalize(),point=n(),shift=n(),pp=n(),py=n(),ch=v3(),hd=v3(),arms=[0,1].map(()=>[0,1,2,3,4,5].map(i=>i<5?v3().normalize():v3()));
-  this.b.rotation.y=yaw*R*(left?-1:1);this.b.scale.x=left?-1:1;
-  const pq=Q(pp,py,0),cq=Q(ch.x+pp*.5,ch.y,ch.z),hq=cq.clone().multiply(Q(0,0,hd.z)).multiply(Q(hd.x,hd.y,0));
-  f.pose({pq,cq,hq,shift,arms,bal:this.k==='b',legs:[{ankle,foot,point},{ankle:V(-.02,f.AH,0),foot:V(.95,0,.3),point:0}]});
-  this.g.updateMatrixWorld();const e=this.gz.matrixWorld.elements;this.gz.visible=guides&&(e[9]*Math.sin(el*R)+e[10]*Math.cos(el*R))/Math.hypot(e[8],e[9],e[10])<.86}}
-const ds={v:new Dancer('v'),b:new Dancer('b'),c:new Dancer('c')};
-const theme=()=>{for(const k in ds)ds[k].theme()};theme();
-const mo=new MutationObserver(theme);mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
-matchMedia('(prefers-color-scheme:dark)').addEventListener('change',theme);if(document.fonts)document.fonts.ready.then(theme);
-
-/* drag to turn */
-const cv=$('c');let dr=null;
-cv.onpointerdown=e=>{dr=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)};
-cv.onpointermove=e=>{if(!dr)return;azT-=(e.clientX-dr[0])*.5;az=azT;if(e.pointerType==='mouse'){elT=Math.min(85,Math.max(2,elT+(e.clientY-dr[1])*.35));el=elT}dr=[e.clientX,e.clientY]};
-cv.onpointerup=cv.onpointercancel=()=>{if(dr){dr=null;tools()}};
-cv.onkeydown=e=>{const k={ArrowLeft:[15,0],ArrowRight:[-15,0],ArrowUp:[0,8],ArrowDown:[0,-8]}[e.key];if(!k)return;e.preventDefault();azT+=k[0];elT=Math.min(85,Math.max(2,elT+k[1]));tools()};
-let W=0,H=0;const ro=new ResizeObserver(()=>{W=$('c').clientWidth;H=$('c').clientHeight;ren.setSize(W,H,false);cam.aspect=W/H;cam.updateProjectionMatrix()});ro.observe($('c'));
-
-let last=performance.now();
-function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;if(!W)return;
- if(play){if(p<4){p=Math.min(4,p+dt*(slow?.32:.75));if(stopAt&&p>=stopAt){p=stopAt;stopAt=0;play=false}}else if((hold+=dt)>4){hold=0;p=0}}
- $('scrub').value=p;$('play').textContent=play?'Pause':'Play';
- const st=p>=4?(play&&hold>0?-2:3):Math.floor(p-1e-6<0?0:p-1e-6);if(st!==step){step=st;[...$('steps').children].forEach((x,i)=>x.classList.toggle('now',i===st))}
- const kk=still?1:1-Math.exp(-dt*7);az+=(azT-az)*kk;el+=(elT-el)*kk;
- const S=shown(),two=S.length>1,gap=two?1.02:0;
- for(const k in ds){const d=ds[k],i=S.indexOf(k);d.g.visible=i>=0;if(i<0){d.cur=null;continue}d.g.position.x=two?(i?gap:-gap):0;d.g.rotation.y=-az*R;d.update(dt)}
- const wide=two?(cam.aspect<1.2?3.6:4.25):2.3,tall=2.6,tn=Math.tan(10*R),dist=Math.max(tall/2/tn,wide/2/tn/cam.aspect)+.6,e=el*R;
- const cy=.8-.64*Math.sin(e)**2;cam.position.set(0,cy+Math.sin(e)*dist,Math.cos(e)*dist);cam.lookAt(0,cy,0);
- [0,1].forEach(i=>{const t=$('t'+i),k=S[i];if(k){const v=V(two?(i?gap:-gap):0,0,0).project(cam);t.style.left=(v.x+1)/2*W+'px'}});
- ren.render(scene,cam)}
-onBytes.f=b=>{const m=$('msg');if(m)m.textContent=`Loading the dancers… ${(b/1048576).toFixed(1)} MB`};requestAnimationFrame(frame);
-}catch(err){console.error(err);const m=$('msg');if(m)m.textContent='3D needs WebGL, which this browser has turned off. The written steps still work.'}
-}
-</script>
+<script src="moves.js"></script>
+<script src="motion.js"></script>
+<script src="app.js"></script>
 </body>
 </html>

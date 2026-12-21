@@ -1,11 +1,14 @@
-# Ballet body positions in 3D
+# Ballet movement library
 
-Interactive explainer for the ballet positions of the body. Rigged 3D dancers build each pose in four steps: direction, leg, arms, then torso and head.
+A 3D reference for ballet movements. A rigged dancer performs each movement step by step; replay it, slow it down, scrub it, mirror it, or look from the side, behind or above.
 
-- Vaganova and Balanchine side by side, each on its own, or Cecchetti
-- Female or male figure per dancer
-- Views from the audience, side, behind and above; leg on the floor or in the air; right or left leg
-- 8 positions in Cecchetti, 11 in Vaganova
+Live: https://github.ekkylab.uk/ballet-body-positions/
+
+- **Body positions**: 11, on the floor or with the leg in the air
+- **Arabesques**: first to fifth, pliée, penchée
+- **Pirouettes en dehors**: from fourth, fifth and second; sur le cou-de-pied, à la seconde, en attitude, en arabesque
+
+Balanchine style by default. Where the schools differ, "How other schools do it" lists the differences and can put Vaganova or Cecchetti on stage, alone or side by side.
 
 ## Run locally
 
@@ -19,10 +22,35 @@ python3 -m http.server 8000
 
 | Path | What it is |
 | --- | --- |
-| `index.html` | Page, pose data, stage and controls |
-| `dancer.js` | Skeleton solver, costumes and materials |
+| `moves.js` | The library: text and keyframes for every movement |
+| `motion.js` | Turns keyframes into poses: weight, plié, relevé, spotting |
+| `dancer.js` | Skeleton solver, arm shapes, costumes and materials |
+| `app.js` | Page state, controls and 3D stage |
+| `index.html` | Markup, styles, notes and sources |
 | `m/` | Packed bodies and textures |
 | `build_figures.py` | Rebuilds `m/` from MakeHuman data |
+
+## Add a movement
+
+Append to `MOVES` in `moves.js`. Write it for the right leg working; the page mirrors it. The header comment there lists every track.
+
+```js
+MOVES.push({
+  id: 'tendu-devant', fam: 'pos', n: 'Tendu devant', g: 'One-line summary.',
+  t: ['Fifth', 'Extend'],          // step titles
+  d: [1, 1.4],                     // seconds per step
+  s: { b: {                        // b Balanchine, v Vaganova, c Cecchetti
+    x: ['{w} foot front.', 'Slide the {w} foot forward.'],
+    k: () => [
+      { t: 0, yaw: 0, b: { w: 'f5', h: BOTH, pl: 0, ri: 0, pe: [0, 0, 0] }, ar: 'bas', al: 'bas', ch: [0, 0, 0], hd: [0, 0, 0] },
+      { t: 1, b: {} },
+      { t: 2, b: { w: 'F', h: ON }, ar: 'sec', al: 'sec' },
+    ],
+  } },
+});
+```
+
+A new family is one more entry in `FAM`.
 
 ## Rebuild the figures
 
@@ -34,7 +62,7 @@ python3 build_figures.py path/to/makehuman/makehuman/data path/to/system_assets 
 
 ## Accuracy
 
-Cecchetti and Vaganova poses follow Gail Grant's *Technical Manual and Dictionary of Classical Ballet*. Balanchine poses follow published excerpts of Suki Schorer's book. Text with a dotted underline on the page is inferred, not sourced, and joint angles are estimates. Check with a teacher before teaching from it.
+Balanchine text follows published excerpts of Suki Schorer's *Suki Schorer on Balanchine Technique*. Vaganova, Cecchetti and general entries follow Gail Grant's *Technical Manual and Dictionary of Classical Ballet*. Text with a dotted underline on the page is inferred, not sourced. Joint angles and timing are estimates. Check with a teacher before teaching from it.
 
 ## Credits
 

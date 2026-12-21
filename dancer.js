@@ -17,6 +17,13 @@ const ARMS={bas:[[.42,-.9,.12],[-.22,-.88,.42],[-.66,-.6,.45],[-.6,.35,-.7],[.85
  highB:[[.6,.76,.24],[-.42,.87,.22],[-.82,.55,.16],[-.55,-.82,0],[.95,.2,-.3],[-.8,0,0]],
  front:[[.06,.08,.99],[-.05,.12,.98],[-.03,.08,.99],[-.15,-1,.1],[.75,-.6,0],[1,0,0]],
  back:[[.8,-.12,-.56],[.76,-.14,-.62],[.76,-.18,-.6],[0,-1,.1],[.2,-.6,-.7],[1,0,0]],
+ frontH:[[.05,.3,.95],[-.06,.3,.95],[-.03,.2,.98],[-.15,-1,.1],[.75,-.6,0],[1,0,0]],
+ side:[[.98,-.05,-.2],[.97,-.06,-.24],[.97,-.1,-.2],[0,-1,.1],[.2,-.6,-.7],[1,0,0]],
+ sideB:[[.9,-.05,-.42],[.88,-.07,-.46],[.88,-.1,-.43],[0,-1,.1],[.2,-.6,-.7],[1,0,0]],
+ cross:[[.5,-.62,.6],[-.62,.08,.78],[-.96,.04,.28],[-.3,0,-.95],[.9,.05,-.2],[-.7,0,0]],
+ sideF:[[.97,-.04,.22],[.96,-.05,.27],[.96,-.1,.24],[0,-1,.1],[.2,-.6,-.7],[1,0,0]],
+ open:[[.84,-.3,.45],[.8,-.26,.54],[.8,-.3,.52],[-.4,.1,.85],[.1,.1,-1],[.3,0,0]],
+ backL:[[.42,-.04,-.9],[.38,-.06,-.92],[.38,-.08,-.9],[0,-1,.1],[.2,-.6,-.7],[1,0,0]],
  backB:[[.7,-.06,-.72],[.66,-.08,-.76],[.66,-.1,-.74],[0,-1,.1],[.2,-.6,-.7],[1,0,0]]};
 for(const k in ARMS)ARMS[k]=ARMS[k].map((a,i)=>i<5?V(...a).normalize():V(...a));
 
@@ -115,11 +122,21 @@ class Figure{
    o.t=n('upperleg01','lowerleg01');o.s=n('lowerleg01','foot');o.toe=n('foot','toeTip');o.flat=n('foot','toes').setY(0).normalize();
    o.fd={};for(let i=1;i<6;i++)for(let k=1;k<4;k++)o.fd[i+'-'+k]=j(`finger${i}-${k}`).clone().sub(k<3?j(`finger${i}-${k+1}`):j('tip'+i)).negate().normalize();
    o.sp={2:n('finger3-1','finger2-1'),3:n('finger4-1','finger3-1'),4:n('finger3-1','finger4-1'),5:n('finger4-1','finger5-1')}}}
+ /* height of the toe tip */
+ toe(s){const J=this.J,t='toes.'+s;return J['toeTip.'+s].clone().sub(J[t]).applyQuaternion(this.R[t]).add(this.P[t]).y}
+ /* two-bone leg: thigh and shin directions, and the knee, always turned out */
+ bend(hip,ankle,sg){const L=this.L1+this.L2,v=ankle.clone().sub(hip),n=Math.min(v.length(),L-.0005),w=v.normalize();
+  const co=(this.L1**2+n*n-this.L2**2)/(2*this.L1*n),A=Math.acos(Math.min(1,co)),pole=V(sg,.45,.3);pole.addScaledVector(w,-pole.dot(w)).normalize();
+  const td=w.clone().multiplyScalar(Math.cos(A)).addScaledVector(pole,Math.sin(A)),knee=hip.clone().addScaledVector(td,this.L1);return{td,sd:hip.clone().addScaledVector(w,n).sub(knee).normalize(),pole,knee}}
+ /* foot on the floor, heel lifted by `rise` degrees: [toe rotation, foot rotation, ankle -> ball of the foot] */
+ sole(s,dir,rise){const r=this.side[s],d=dir.clone().setY(0);if(d.lengthSq()<1e-6)d.set(s==='R'?-1:1,0,.3);d.normalize();const fl=turn(r.flat,V(0,1,0),d,V(0,1,0)),
+  hl=new T.Quaternion().setFromAxisAngle(d.clone().cross(V(0,-1,0)).normalize(),rise*RAD).multiply(fl);
+  return[fl,hl,this.J['toes.'+s].clone().sub(this.J['foot.'+s]).applyQuaternion(hl)]}
  /* set one bone: rotation, and position carried by its parent */
  set(b,par,q){const J=this.J;this.R[b]=q;this.P[b]=par?J[b].clone().sub(J[par]).applyQuaternion(this.R[par]).add(this.P[par]):this.P[b];
   this.bones[this.ix[b]].matrixWorld.compose(this.P[b],q,V(1,1,1))}
- pose(o){const J=this.J,{pq,cq,hq,shift}=o,ONE=V(0,1,0);
-  this.P.root=J.root.clone().sub(this.mid).applyQuaternion(pq).add(V(shift,this.hipY,0));this.set('root',null,pq);
+ pose(o){const J=this.J,{pq,cq,hq}=o,ONE=V(0,1,0);
+  this.P.root=J.root.clone().sub(this.mid).applyQuaternion(pq).add(o.mid);this.set('root',null,pq);
   let par='root';[['spine05',.12],['spine04',.35],['spine03',.62],['spine02',.86],['spine01',1]].forEach(([b,t])=>{this.set(b,par,mixQ(pq,cq,t));par=b});
   [['neck01',.22],['neck02',.48],['neck03',.76],['head',1]].forEach(([b,t])=>{this.set(b,par,mixQ(cq,hq,t));par=b});
   this.set('eye.L','head',hq);this.set('eye.R','head',hq);this.head.matrix.compose(this.P.head,hq,V(1,1,1));this.head.matrixWorldNeedsUpdate=true;
@@ -136,14 +153,12 @@ class Figure{
      else{const v=[[-14,-8,-6],[2,2,2],[-3,0,0],[-12,-8,-6]][i-2],b=[[-20,2,4],[-10,8,6],[-8,8,6],[-16,4,4]][i-2];deg=(bal?b:v)[k-1]*(1-Math.max(0,ext))+[-20,-14,-9][k-1]*(ext>0?ext:ext*1.15)}
      cum=cum.clone().multiply(toward(d,r.p,deg));if(k===1&&i>1&&bal)cum.multiply(toward(d,r.sp[i],[7,1,4,10][i-2]));this.set(nm,pr,cum);pr=nm}}}
   for(const[s,sg,l]of[['R',-1,o.legs[0]],['L',1,o.legs[1]]]){const r=this.side[s],B=n=>n+'.'+s;
-   const hip=J[B('upperleg01')].clone().sub(J.root).applyQuaternion(pq).add(this.P.root),L=this.L1+this.L2,v=l.ankle.clone().sub(hip),n=Math.min(v.length(),L-.0005),w=v.normalize();
-   const co=(this.L1**2+n*n-this.L2**2)/(2*this.L1*n),A=Math.acos(Math.min(1,co)),pole=V(sg,.45,.3);pole.addScaledVector(w,-pole.dot(w)).normalize();
-   const td=w.clone().multiplyScalar(Math.cos(A)).addScaledVector(pole,Math.sin(A)),kn=hip.clone().addScaledVector(td,this.L1),sd=hip.clone().addScaledVector(w,n).sub(kn).normalize();
+   const hip=J[B('upperleg01')].clone().sub(J.root).applyQuaternion(pq).add(this.P.root),{td,sd,pole}=this.bend(hip,l.ankle,sg);
    const kt=V(0,0,1),q2=turn(r.t,kt,td,pole),sw=new T.Quaternion().setFromUnitVectors(r.t.clone().applyQuaternion(pq),td).multiply(pq);
    this.set(B('upperleg01'),'root',mixQ(sw,q2,.6));this.set(B('upperleg02'),B('upperleg01'),q2);
    const sq=turn(r.s,kt,sd,pole);this.set(B('lowerleg01'),B('upperleg02'),sq);this.set(B('lowerleg02'),B('lowerleg01'),sq);
-   const fl=turn(r.flat,ONE,l.foot.clone().setY(0).normalize(),ONE),pt=turn(r.toe,ONE,sd.clone().lerp(l.foot,.6).normalize().multiplyScalar(Math.cos(.2)).addScaledVector(pole,Math.sin(.2)),pole),fq=mixQ(fl,pt,l.point);
-   this.set(B('foot'),B('lowerleg02'),fq);this.set(B('toes'),B('foot'),fq.clone().multiply(toward(r.flat,V(0,-1,0),l.point*25)))}}
+   const[fl,hl]=this.sole(s,l.foot,l.rise||0),pt=turn(r.toe,ONE,sd.clone().lerp(l.foot,.6).normalize().multiplyScalar(Math.cos(.2)).addScaledVector(pole,Math.sin(.2)),pole),fq=mixQ(hl,pt,l.point);
+   this.set(B('foot'),B('lowerleg02'),fq);this.set(B('toes'),B('foot'),mixQ(fl,fq.clone().multiply(toward(r.flat,V(0,-1,0),25)),l.point))}}
 }
 async function figure(school,sex,accent){const k=school+'-'+sex,c=FIT[school][sex];
  const[d,skin,hair,eye,brow,lash]=await Promise.all([load(k),tex(k+'.jpg'),tex(`hair-${c[4]}.webp`),tex('eye.webp'),tex(`brow-${sex}.webp`),tex(`lash-${sex}.webp`)]);

@@ -12,7 +12,7 @@
           pl plie depth in metres      ri/wr standing/working heel rise in degrees      pe pelvis [pitch, yaw, tilt]
    Traveling movements replace b with c, pl, L, R, plus the fixed tracks way and spot: see travel() in motion.js.
    e = easing into the frame: s smooth (default), l linear, i speeding up, o slowing down */
-const FAM=[['barre','Barre basics'],['pos','Body positions'],['arab','Arabesques'],['pir','Pirouettes en dehors'],['pid','Pirouettes en dedans'],['trav','Traveling turns']];
+const FAM=[['barre','Barre basics'],['pos','Body positions'],['arab','Arabesques'],['pir','Pirouettes en dehors'],['pid','Pirouettes en dedans'],['trav','Traveling turns'],['link','Linking steps']];
 const BOTH=[0,0],ON=[-.05,0],UP=[.055,.03];
 
 /* ---------- Body positions. x = not in every school. leg: F front, S side, B back. */
@@ -266,7 +266,7 @@ const steps=(secs,from,lead)=>{const cum=[0];secs.forEach(x=>cum.push(cum[cum.le
  return{turn:all-from,at:(s,j)=>{if(j)return lead+secs.length+j-1+(s-from)/(all-from);let i=0;while(i<secs.length-1&&s>cum[i+1])i++;return lead+i+(s-cum[i])/secs[i]}}};
 /* every key of every track, in time order */
 const lane=F=>{const by=F.map((k,i)=>[k,i]).sort((a,b)=>a[0].t-b[0].t||a[1]-b[1]).map(a=>a[0]);return by};
-const trav=(id,n,g,t,o)=>MOVES.push({id,fam:'trav',n,g,turn:1,t:more(t,'Turn #'),...o});
+const trav=(id,n,g,t,o)=>MOVES.push({id,fam:'trav',n,g,turn:1,in:1,t:more(t,'Turn #'),...o});
 
 /* Piqué en dedans, to the left: step onto the left foot, right foot behind the knee. y = body, spot, way in degrees */
 const PQ=[1.05,.8,1.1,.4,.6],PQS=steps(PQ,.35,1);
@@ -337,5 +337,49 @@ trav('soutenu-turn','Soutenu turn','One turn on two feet, on the spot: plié, cl
  d:n=>[1.2,...ST,...Array(n-1).fill(STS.turn),.9],note:{b:'The rond de jambe entry is Grant’s French School version. I found no Balanchine source for soutenu, and no written source for the arms: both versions are used.',v:'Grant’s Russian School version: no rond de jambe. Its arms aren’t described, so these are inferred.'},
  s:{b:{x:c=>more(['Fifth, {s} foot front.','Bend the {s} knee while the {w} foot slides out to the side, pointed on the floor. ~Arms open to second.~','Rond de jambe on the floor: the {w} leg comes round from the side to the front, then closes in fifth front as you rise, already turning toward the {s} side. '+ARMW(c)+' ~Legs squeezed together so they look like one.~',...SO5],'Same again from the demi-plié, on the same spot, rond de jambe included.'),k:(a,n,c)=>soutenu(n,1,c)},
   v:{x:c=>more(['Fifth, {s} foot front.','Bend the {s} knee while the {w} foot slides out to the side, pointed on the floor. ~Arms open to second.~','No rond de jambe: draw the {w} foot straight in from the side to fifth front as you rise, already turning toward the {s} side, until your back is to the audience. '+ARMW(c)+' ~Legs squeezed together.~',...SO5],SOM),k:(a,n,c)=>soutenu(n,0,c)}}});
+/* ---------- Linking steps, from Grant. Floor points here are [to the dancer's left, toward the audience]; walk() turns them to the path. face = where the body looks; steps to the front or back go along a diagonal.
+   in and out: in a sequence the step starts at "in" and hands over "out" steps before its end. */
+{
+const walk=(way,fr,face=0)=>{const s=Math.sin((way-face)*Math.PI/180),c=Math.cos((way-face)*Math.PI/180),P=([x,z])=>[s*x+c*z,c*x-s*z],G=q=>q&&q.g?{...q,g:P(q.g)}:q;
+ return lane(fr.map((k,i)=>({...(i?{}:{way,yaw:face,pe:Z3,ch:Z3,hd:Z3}),...k,...(k.c?{c:P(k.c)}:{}),...(k.L?{L:G(k.L)}:{}),...(k.R?{R:G(k.R)}:{})})))};
+const add=(a,b)=>[a[0]+b[0],a[1]+b[1]],mid=(a,b,k=.5)=>[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k];
+/* fifth: where the right foot is when the left is at 0,0 */
+const RB=[-.19,-.08],RF=[-.19,.08],UPB=[.01,-.1],UPF=[.01,.1],O=[0,0],neg=a=>[-a[0],-a[1]];
+const CORNER=' Face the front corner on your {w} (effacé).';
+const TIP={ri:62,pt:1},LNOTE='From Grant. I found no Balanchine source for this step. Size, timing and arms are my estimates.';
+const lstep=(id,n,g,opts,t,d,x,k,o)=>MOVES.push({id,fam:'link',n,g,opts,t,d,...o,note:{b:LNOTE+(o.more||'')+' The dashed arrow is the path.'},s:{b:{x,k:(a,m,c)=>k(c)}}});
+const from5=(R,o={})=>[{t:0,pl:0,c:mid(O,R),L:{g:O,ri:0},R:{g:R,ri:0},ar:'bas',al:'bas'},{t:.35,pl:0,c:mid(O,R)},{t:1,pl:.1,c:mid(O,R),L:{g:O,ri:0},R:{g:R,ri:0},ar:'bas',al:'bas',...o}];
+
+lstep('tombe','Tombé','A fall. Lift a leg, let the weight go past the foot you stand on, and catch it in plié on the other one.',DIRS,['Prepare','Lift','Fall','Hold','Finish'],[1,.9,.6,.6,.9],
+ c=>['Fifth, {w} foot '+(c==='B'?'back':'front')+'. Demi-plié.'+(c==='S'?'':'~'+CORNER+'~'),'Stretch the {w} leg out '+(c==='S'?'to the side':'to the {f}')+', low. ~Rise on the {s} foot so there is somewhere to fall from. Arms open.~','Let the body go off balance and fall onto the {w} leg, landing in a deep plié. ~Toe, ball, heel.~','All the weight is on the {w} leg. The {s} leg stays behind it, stretched, toe on the floor. ~A pas de bourrée usually starts here.~','~Draw the {s} foot into fifth and straighten.~'].map((x,i)=>i===3&&c!=='F'?x.replace('stays behind it, stretched','stays where it was, stretched'):x),
+ c=>{const R=c==='B'?RB:RF,E={F:[-.12,.58],S:[-.68,.02],B:[-.12,-.56]}[c],end=add(E,c==='B'?neg(RB):neg(RF)),A=c==='S'?'sec':'open',lift={w:c+'42',ri:42};
+  return walk({F:-45,S:-90,B:135}[c],[...from5(R),{t:1.25,ar:'first',al:'first'},{t:1.95,pl:0,c:O,L:{g:O,ri:42},R:lift,ar:A,al:A},{t:2.2,c:O,L:{g:O,ri:42},R:lift,e:'l'},{t:2.7,L:{g:O,ri:54},R:{g:E,ri:18},c:mid(O,E,.62),pl:0,e:'i'},{t:3,c:mid(O,E,.92),R:{g:E,ri:0},L:{g:O,...TIP},pl:.02,e:'o'},
+   {t:4,c:mid(O,E,.94),R:{g:E,ri:0},L:{g:O,...TIP},pl:.02,ar:A,al:A},{t:4.6,L:{g:end,ri:0,up:.02},c:mid(end,E),pl:.06},{t:5,c:mid(end,E),pl:0,L:{g:end,ri:0},R:{g:E,ri:0},ar:'bas',al:'bas'}],c==='S'?0:-45)},{in:2,out:1});
+
+lstep('pas-de-bourree','Pas de bourrée','Three small steps, up, up, down. The first two are on demi-pointe, the last one closes in plié.',[['under','Under (dessous)'],['over','Over (dessus)']],['Prepare','Open',"First step",'Side','Close','Finish'],[1,.7,.55,.55,.6,.7],
+ c=>['Fifth, {w} foot '+(c==='over'?'front':'back')+'. Demi-plié.','Still in plié, open the {w} leg to the side, off the floor.',(c==='over'?'In front':'Behind')+': bring the {w} foot to fifth '+(c==='over'?'front':'back')+' and rise onto demi-pointe on both feet.','Side: open the {s} foot to second and step onto it, still up. ~A small step, under the hips.~',(c==='over'?'Behind':'In front')+': bring the {w} foot '+(c==='over'?'behind':'in front of')+' the {s} one and lower both heels into demi-plié.','Straighten. '+(c==='over'?'Over means front, side, behind.':'Under means behind, side, front.')],
+ c=>{const o=c==='over',R=o?RF:RB,X=o?UPF:UPB,S=[.33,o?.05:-.05],E=add(S,o?RB:RF),open={w:'S42',pl:.1};
+  return walk(90,[...from5(R),{t:1.4,ar:'first',al:'first'},{t:2,pl:.1,c:[0,0],L:{g:O,ri:0},R:open,ar:'sec',al:'sec'},{t:2.12,R:open,L:{g:O,ri:0},pl:.1,c:O,e:'l'},{t:2.7,L:{g:O,ri:52},pl:0,c:[.005,X[1]*.3]},{t:2.8,R:{g:X,ri:52}},{t:3,c:mid(O,X,.8),L:{g:O,ri:52},R:{g:X,ri:52}},
+   {t:3.65,L:{g:S,ri:52,up:.05},c:mid(X,S,.5)},{t:4,c:mid(X,S,.92),R:{g:X,ri:52},pl:0},{t:4.6,R:{g:E,ri:40,up:.05}},{t:4.2,ar:'sec',al:'sec'},{t:4.66,L:{g:S,ri:46},pl:0},{t:5,c:mid(S,E),L:{g:S,ri:0},R:{g:E,ri:0},pl:.1,ar:'bas',al:'bas'},{t:6,c:mid(S,E),L:{g:S,ri:0},R:{g:E,ri:0},pl:0,ar:'bas',al:'bas'}])},{flip:1,in:2,out:1});
+
+lstep('glissade','Glissade','A glide. From plié to plié, with one moment in between where both knees are straight and both feet pointed.',[['keep','Side, same foot front'],['change','Side, changing feet'],['fwd','Forward']],['Prepare','Glide','Stretch','Land','Close','Finish'],[1,.65,.4,.4,.5,.7],
+ c=>['Fifth, {w} foot '+(c==='keep'?'back':'front')+'. Demi-plié.'+(c==='fwd'?CORNER:''),'Slide the pointed {w} foot along the floor '+(c==='fwd'?'to the front':'to the side')+'.','A slight spring off the {s} foot. For a moment both knees are straight and both feet are pointed, just off the floor.','Shift onto the {w} leg, bending the knee. ~Heel down.~','Slide the pointed {s} foot into fifth '+(c==='fwd'?'behind':'front')+' and lower the heel into demi-plié.','Straighten, or go straight into the next step. '+(c==='change'?'The {w} foot started in front and is now at the back.':'The feet end the way they began.')],
+ c=>{const f=c==='fwd',R=c==='keep'?RB:RF,V=(d,z=0)=>f?[-.15,.08+d]:[-.19-d,z],a=V(.55),e=V(.63),end=add(e,f?neg(RF):neg(RB)),b=mid(O,end,.08),m=mid(O,R),q=mid(end,e);
+  return walk(f?-45:-90,[...from5(R),{t:1.5,ar:'first',al:'first'},{t:1.92,R:{w:f?'A0@46':'A90@46',pl:.1},c:mid(m,O,.6),pl:.1,L:{g:O,ri:0},e:'o'},{t:2,ar:'open',al:'open',R:{w:f?'A0@46':'A90@46',pl:.1},L:{g:O,ri:4}},{t:2.35,L:{g:O,...TIP},R:{g:a,...TIP,h:.004},pl:0,c:mid(m,a,.35)},{t:2.72,L:{g:mid(O,end,.04),...TIP,h:.055},R:{g:mid(a,e,.75),...TIP,h:.06},c:mid(O,e,.5),pl:0,e:'o'},
+   {t:3.05,R:{g:e,ri:22},e:'i'},{t:3.2,L:{g:b,...TIP,h:.03},c:mid(m,e,.8),pl:0,e:'l'},{t:3.6,R:{g:e,ri:0},c:mid(m,e,.93),pl:.02,L:{g:b,...TIP,h:.02},e:'o'},{t:4,R:{g:e,ri:0},c:mid(m,e,.96),pl:.03,L:{g:b,...TIP,h:.02},ar:'open',al:'open'},{t:5,L:{g:end,ri:0},R:{g:e,ri:0},c:q,pl:.1,ar:'bas',al:'bas'},{t:6,L:{g:end,ri:0},R:{g:e,ri:0},c:q,pl:0,ar:'bas',al:'bas'}],f?-45:0)},{in:1,out:1});
+
+lstep('chasse','Chassé','Chased: one foot slides out, the other chases it and knocks it out of its place, in the air.',[['fwd','Forward'],['side','To the side'],['glide','Glide only']],
+ c=>c==='glide'?['Prepare','Glide','Stretch','Finish']:['Prepare','Spring','Slide','Chase','Slide again','Finish'],c=>c==='glide'?[1,1,.7,.9]:[1,.8,.7,.75,.7,.9],
+ c=>c==='glide'?['Fifth, {w} foot front. Demi-plié on both feet.'+CORNER,'Slide the {w} foot forward to fourth. Both knees stay bent and the weight stays shared between the feet.','Straighten the knees and arrive over the {w} leg, {s} foot stretched behind, toe on the floor.','Close the {s} foot into fifth, or go straight into the next step.']:
+  ['Fifth, {w} foot front. Demi-plié.'+(c==='side'?'':CORNER),'Spring up and land on the {s} leg in plié, {w} foot at the front of the ankle.','Slide the {w} foot out '+(c==='side'?'to second':'to fourth front')+' and move the weight onto it.','Draw the {s} foot up to the {w} one and spring: both feet meet in fifth in the air, toes stretched'+(c==='side'?', {s} foot behind':'')+'.','Land on the {s} leg in plié and slide the {w} foot straight out again. Chassés usually come in a series.','~Close the {s} foot into fifth and straighten.~'],
+ c=>{const s=c==='side',V=d=>s?[-.19-d,.04]:[-.14,.08+d],back=e=>add(e,neg(RF));
+  if(c==='glide'){const e=V(.46),end=back(e);return walk(-45,[...from5(RF),{t:1.4,ar:'first',al:'first'},{t:2,R:{g:e,ri:0},L:{g:O,ri:4},c:mid(O,e),pl:.1,ar:'open',al:'open'},{t:2.85,R:{g:e,ri:0},L:{g:O,...TIP},c:mid(O,e,.93),pl:0},{t:3,L:{g:O,...TIP},c:mid(O,e,.94),ar:'open',al:'open'},{t:3.8,L:{g:end,ri:0,up:.01},c:mid(end,e)},{t:4,R:{g:e,ri:0},L:{g:end,ri:0},c:mid(end,e),pl:0,ar:'bas',al:'bas'}],-45)}
+  const e=V(.44),l=mid(O,back(e),.98),k={w:'couF',pl:.11},x=add(l,UPF),e2=add(e,s?[-.46,0]:[0,.46]),end=back(e2),air=add(l,s?[-.12,0]:[0,.12]);
+  return walk(s?-90:-45,[...from5(RF),{t:1.06,pl:.1,c:mid(O,RF),L:{g:O,ri:0},R:{g:RF,ri:0}},{t:1.38,L:{g:O,...TIP},R:{g:RF,...TIP},pl:0,c:mid(O,RF,.3),e:'i'},{t:1.6,L:{g:O,...TIP,h:.09},c:O,pl:0,e:'o',ar:'first',al:'first'},{t:1.72,R:k},{t:1.8,L:{g:O,ri:40},pl:.01,e:'i'},{t:2,L:{g:O,ri:0},R:k,c:O,pl:.11,e:'o'},
+   {t:2.6,R:{g:e,ri:0},c:mid(O,e,.55),pl:.06},{t:3,R:{g:e,ri:0},c:mid(O,e,.9),pl:.02,L:{g:O,ri:50},ar:'open',al:'open'},
+   {t:3.3,R:{g:e,...TIP},c:mid(O,e,1),pl:0,L:{g:mid(O,l,.55),...TIP,h:.02},e:'l'},{t:3.58,R:{g:add(air,UPF),...TIP,h:.12},L:{g:air,...TIP,h:.1},c:add(air,[0,.05]),pl:0,e:'o'},{t:3.84,L:{g:air,ri:40},R:{g:add(air,[-.06,.14]),...TIP,h:.05},c:add(air,[0,.02]),pl:.01,e:'i'},{t:4.06,L:{g:air,ri:0},pl:.1,c:add(air,[-.02,.03]),R:{g:add(air,[-.1,.16]),...TIP,h:.02},e:'o'},
+   {t:4.6,R:{g:e2,ri:0},c:mid(air,e2,.55),pl:.06},{t:5,R:{g:e2,ri:0},c:mid(air,e2,.92),pl:.02,L:{g:air,...TIP},ar:'open',al:'open'},{t:5.7,L:{g:end,ri:0,up:.02},c:mid(end,e2),pl:.05},{t:6,L:{g:end,ri:0},R:{g:e2,ri:0},c:mid(end,e2),pl:0,ar:'bas',al:'bas'}],s?0:-45)},{in:2,out:1,more:' The glide is Grant’s Cecchetti version; the other two are French and Russian.'});
+}
+
 /* library order follows FAM */
 MOVES.sort((a,b)=>FAM.findIndex(f=>f[0]===a.fam)-FAM.findIndex(f=>f[0]===b.fam));

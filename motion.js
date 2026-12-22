@@ -61,6 +61,7 @@ function sample(f,seq,p){if(seq.L)return travel(f,seq,p);const[A,B,k]=at(seq.b,p
    seq.way = direction of the path in degrees. Floor points are [along the path, to the dancer's left of it], in metres for a 0.86 m leg.
    Tracks: c = where the hips are, pl = plie, L and R = one foot each:
      {g:[along,side],ri}  ball of the foot planted there, heel up ri degrees. The same point twice = it stays, and pivots.
+     {g:.., h, pt}        held h metres off the floor (both feet at once = a jump), and pointed, 0 to 1
      {g:.., bow, up}      reached from another planted point by swinging bow metres to the side and up metres high
      {w:'pasB',pl,ri}     in the air, shapes as in lower(); pl and ri describe the other, standing leg */
 const LEG=.86,SHAPE=new WeakMap();
@@ -72,22 +73,23 @@ function travel(f,seq,p){const g=q=>mix(...at(seq[q],p)),yaw=g('yaw')[0],pe=g('p
  const world=a=>V(Math.sin(way)*a[0]+Math.cos(way)*a[1],0,Math.cos(way)*a[0]-Math.sin(way)*a[1]).multiplyScalar(sc),C=g('c'),cw=world(C);
  const foot=(s)=>{const[a,b,k]=at(seq[s],p),dir=s==='L'?SF:WF,hip=V(s==='L'?f.HX:-f.HX,0,0).applyQuaternion(pq),same=a.g&&b.g&&a.g[0]===b.g[0]&&a.g[1]===b.g[1],n=(x,y)=>(x||0)+((y||0)-(x||0))*k,swing=a.g&&b.g&&!same?Math.sin(Math.PI*k):0;
   const put=(q,r)=>world(q).sub(cw).applyAxisAngle(up,-yaw*RAD).add(V(0,f.AH,0)).add(f.sole(s,dir,0)[2]).sub(f.sole(s,dir,r)[2]).sub(ballOf(f,s));
-  let A=null,ri=0,free=0;if(a.g&&b.g){ri=n(a.ri,b.ri);A=put([n(a.g[0],b.g[0]),n(a.g[1],b.g[1])+swing*(b.bow||0)],ri);A.y+=swing*(b.up||0)*sc;free=same?0:Math.min(k,1-k)}
+  let A=null,ri=0,free=0;if(a.g&&b.g){ri=n(a.ri,b.ri);A=put([n(a.g[0],b.g[0]),n(a.g[1],b.g[1])+swing*(b.bow||0)],ri);A.y+=(swing*(b.up||0)+n(a.h,b.h))*sc;free=same?0:Math.min(k,1-k)}
   else if(a.g){A=put(a.g,a.ri||0);ri=a.ri||0;free=k}else if(b.g){A=put(b.g,b.ri||0);ri=b.ri||0;free=1-k}else free=9;
-  return{s,a,b,k,hip,dir,A,ri,free,air:a.g&&b.g?0:a.g?k:b.g?1-k:1}};
- const F={L:foot('L'),R:foot('R')};
+  const pt=x=>x.g?x.pt||0:1;return{s,a,b,k,hip,dir,A,ri,free,h:a.g&&b.g?n(a.h,b.h):0,pt:n(pt(a),pt(b)),air:a.g&&b.g?0:a.g?k:b.g?1-k:1}};
+ const F={L:foot('L'),R:foot('R')},jump=Math.max(0,1-Math.min(F.L.h,F.R.h)/.02);
  /* hips as high as the feet on the floor allow; a foot lets go gradually as it leaves */
- let H=9;for(const q of[F.L,F.R])if(q.A){const n=1-q.air,x=(q.hip.x-q.A.x)*n,z=(q.hip.z-q.A.z)*n;H=Math.min(H,q.A.y+Math.sqrt(Math.max(.05,L*L-x*x-z*z))-q.hip.y+q.free*(q.a.g&&q.b.w?1.2:.3))}
+ let H=9;for(const q of[F.L,F.R])if(q.A){const n=1-q.air,x=(q.hip.x-q.A.x)*n,z=(q.hip.z-q.A.z)*n;H=Math.min(H,q.A.y+Math.sqrt(Math.max(.05,L*L-x*x-z*z))-q.hip.y+q.free*jump*(q.a.g&&q.b.w?1.2:.3))}
  H-=pl*sc;
- const end=q=>{const rel=q.A&&q.A.clone().sub(q.hip).setY(q.A.y-q.hip.y-H);if(q.a.g&&q.b.g)return[rel,q.dir];
+ const end=q=>{const rel=q.A&&q.A.clone().sub(q.hip).setY(q.A.y-q.hip.y-H);const gp=q.a.g&&q.b.g?q.pt:(q.a.g?q.a:q.b).pt||0,gd=rel&&gp?q.dir.clone().lerp(rel.clone().normalize(),gp):q.dir;
+  if(q.a.g&&q.b.g)return[rel,gd];
   const u=q.a.g?0:shape(f,q.s,q.a),v=q.b.g?0:shape(f,q.s,q.b);
   if(u&&v)return[u.rel.clone().normalize().lerp(v.rel.clone().normalize(),q.k).normalize().multiplyScalar(u.rel.length()+(v.rel.length()-u.rel.length())*q.k),u.d.clone().lerp(v.d,q.k)];
-  const o=u||v,k=q.air;return[rel.lerp(o.rel,k),q.dir.clone().lerp(o.d,k)]};
+  const o=u||v,k=q.air;return[rel.lerp(o.rel,k),gd.clone().lerp(o.d,k)]};
  const l=end(F.L),r=end(F.R),hd=g('hd'),s=seq.sp?g('sp')[0]:0;if(s)hd[1]+=(neck(seq,yaw)-hd[1])*s;
  /* the view follows the dancer, a little late, so they still drift across the floor */
  const T=seq.c[seq.c.length-1].v[0]||1,fo=world([C[0]-(C[0]/T-.5)*Math.min(.36,T/3),0]);
- return[yaw,0,H,0,...pe,F.L.ri,...r[0].toArray(),...r[1].toArray(),F.R.air,F.R.ri,...g('ch'),...hd,...g('ar'),...g('al'),
-  1,...l[0].toArray(),...l[1].toArray(),F.L.air,cw.x-fo.x,cw.z-fo.z,fo.x,fo.z]}
+ return[yaw,0,H,0,...pe,F.L.ri,...r[0].toArray(),...r[1].toArray(),F.R.pt,F.R.ri,...g('ch'),...hd,...g('ar'),...g('al'),
+  1,...l[0].toArray(),...l[1].toArray(),F.L.pt,cw.x-fo.x,cw.z-fo.z,fo.x,fo.z]}
 
 /* The same pose written the travel way: both feet and the place on the floor spelled out, instead of standing on the left foot */
 function grounded(f,c){const u=c[58];if(u===1)return c;const o=c.slice(),pq=Q(c[4],c[5],c[6]),l=[...stand(f,'L',...SA,SF,c[7]).sub(V(c[1],c[2],c[3])).sub(V(f.HX,0,0).applyQuaternion(pq)).toArray(),...SF.toArray(),0],

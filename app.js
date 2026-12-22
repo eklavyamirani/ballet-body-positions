@@ -5,7 +5,7 @@ const $=i=>document.getElementById(i),still=matchMedia('(prefers-reduced-motion:
 const find=id=>MOVES.find(m=>m.id===id);
 let mv=find(location.hash.slice(1))||MOVES[0],sty='b',cmp=false,p=0,play=!still,hold=0,left=false,air=false,guides=true,slow=false,step=-1,stopAt=0,cuts=0,turns=1,close=false;
 /* the sequence: movements in order, each with its own turns, side and version. si = the one on stage, -1 while browsing. link = seconds left of the move into it */
-let list=[],si=-1,link=0;const LINK=.9;
+let list=[],si=-1,link=0,LINK=.9;
 let az=0,el=11,azT=0,elT=11;
 
 const sex={v:'m',b:'f',c:'f'};
@@ -15,8 +15,9 @@ try{Object.assign(sex,JSON.parse(localStorage.getItem('ballet-figures')||'{}'))}
 
 /* a movement at the chosen number of turns: step titles, seconds per step, text */
 const pick={},optOf=()=>mv.opts&&(mv.opts.find(o=>o[0]===pick[mv.opts[0][0]])||mv.opts[0]);
-let T5={};const cur=()=>{const o=optOf(),c=o&&o[0],get=q=>typeof q==='function'?q(c):q,k=mv.id+turns+c;if(T5.k!==k){const n=mv.turn?turns:1,x=a=>mv.turn?again(get(a),mv.again,n):get(a);T5={k,n,c,word:o&&o[2],t:x(mv.t),d:mv.turn?mv.d(n):mv.d,x:s=>x(mv.s[s].x)}}return T5};
+let T5={};const cur=()=>{const o=optOf(),c=o&&o[0],get=q=>typeof q==='function'?q(c):q,k=mv.id+turns+c;if(T5.k!==k){const n=mv.turn?turns:1,x=a=>mv.turn?again(get(a),mv.again,n):get(a);T5={k,n,c,word:o&&o[2],t:x(mv.t),d:mv.turn?mv.d(n):get(mv.d),x:s=>x(mv.s[s].x)}}return T5};
 /* mirrored on screen: movements marked flip are authored for the other leg, so that a whole family turns the same way */
+const travels=m=>m.fam==='trav'||m.fam==='link';
 const mir=()=>left!==!!mv.flip;
 /* ---------- Text */
 const one=()=>mv.s[sty]?sty:mv.s.b?'b':Object.keys(mv.s)[0];
@@ -50,7 +51,7 @@ const side=()=>mv.barre?(left?90:-90):90,rest=()=>mv.barre?(left?42:-42):0;
 function tools(){
  const near=(a,e)=>Math.abs(azT-a)<1&&Math.abs(elT-e)<1;
  const b=(id,n,on)=>`<button id="${id}" aria-pressed="${on}">${n}</button>`;
- $('views').innerHTML=b('vf','Audience',near(0,11))+b('vs','Side',near(side(),11))+b('vb','Behind',near(180,11))+b('vt','Above',near(0,78))+(mv.air?b('air','Leg in the air',air):'')+b('left',mv.fam==='trav'?'Other side':'Left leg',left)+b('gd','Guides',guides)+b('slow','Slow',slow)+(mv.turn?b('close','Close-up',close)+`<span class="row" role="group" aria-label="Number of turns">${[1,2,3].map(n=>`<button id="n${n}" aria-pressed="${n===turns}">${n} turn${n>1?'s':''}</button>`).join('')}</span>`:'');
+ $('views').innerHTML=b('vf','Audience',near(0,11))+b('vs','Side',near(side(),11))+b('vb','Behind',near(180,11))+b('vt','Above',near(0,78))+(mv.air?b('air','Leg in the air',air):'')+b('left',travels(mv)?'Other side':'Left leg',left)+b('gd','Guides',guides)+b('slow','Slow',slow)+(mv.turn?b('close','Close-up',close)+`<span class="row" role="group" aria-label="Number of turns">${[1,2,3].map(n=>`<button id="n${n}" aria-pressed="${n===turns}">${n} turn${n>1?'s':''}</button>`).join('')}</span>`:'');
  const o=$('opts');o.hidden=!mv.opts;o.innerHTML=mv.opts?mv.opts.map(x=>`<button id="o${x[0]}" data-o="${x[0]}" aria-pressed="${x===optOf()}">${x[1]}</button>`).join(''):''}
 /* spotting chart: how far the body and the face have turned, against time. Body is a ramp, a spotting head is a staircase. */
 function chart(){const el=$('spot');el.hidden=!mv.turn;if(!mv.turn)return;const N=cur().t.length,q=seqs(shown()[0]),X=p=>p/N*1000,dir=fixed(q,'dir',-1),A=Math.max(...q.yaw.map(k=>k.v[0]*dir))+12,Y=a=>66-(a*dir+50)/(A+50)*60;let B='',H='',bands='',on=-1;
@@ -65,13 +66,13 @@ function go(id){const m=find(id);if(!m)return;link=0;$('added').textContent='';i
 const code=q=>[q.m,q.n,q.l?'l':'r',q.o].join('.');
 const decode=t=>t.split(',').map(x=>x.split('.')).filter(x=>find(x[0])).slice(0,40).map(([m,n,l,o])=>{const v=find(m);return{m,n:v.turn?Math.min(3,Math.max(1,+n||1)):1,l:l==='l',o:v.opts?(v.opts.find(x=>x[0]===o)||v.opts[0])[0]:''}});
 const snap=()=>({m:mv.id,n:mv.turn?turns:1,l:left,o:optOf()?optOf()[0]:''});
-const label=q=>{const v=find(q.m),o=v.opts&&v.opts.find(x=>x[0]===q.o);return v.n+(q.n>1?' ×'+q.n:'')+(o?', '+o[1].toLowerCase():'')+(q.l?v.fam==='trav'?', other side':', left leg':'')};
+const label=q=>{const v=find(q.m),o=v.opts&&v.opts.find(x=>x[0]===q.o);return v.n+(q.n>1?' ×'+q.n:'')+(o?', '+o[1].toLowerCase():'')+(q.l?travels(v)?', other side':', left leg':'')};
 function save(){try{localStorage.setItem('ballet-sequence',list.map(code).join(','))}catch(e){}if(si>=0)history.replaceState(null,'','#seq='+list.map(code).join(','))}
 function strip(){const e=$('seq'),l=e.querySelector('.list'),sc=l?l.scrollLeft:0;e.hidden=!list.length;
  e.innerHTML=list.length?`${si<0?'<button id="qp">Play sequence</button>':''}<div class="list">${list.map((q,i)=>`<button id="q${i}" data-q="${i}" aria-pressed="${i===si}">${i+1}. ${label(q)}</button>`).join('')}</div>`+(si>=0?`<div class="row ed"><button id="qa" aria-label="Move earlier" ${si?'':'disabled'}>←</button><button id="qb" aria-label="Move later" ${si<list.length-1?'':'disabled'}>→</button><button id="qx" aria-label="Remove from sequence">✕</button></div>`:''):'';
  const n=e.querySelector('.list'),b=si>=0&&$('q'+si);if(!n)return;n.scrollLeft=sc;if(b){const a=b.getBoundingClientRect(),c=n.getBoundingClientRect();if(a.left<c.left||a.right>c.right)n.scrollLeft+=a.left-c.left-24}}
 /* put number i on stage; linked = move into it from wherever the dancer is */
-function cue(i,linked){const q=list[i],a=document.activeElement,id=a&&a.id;si=i;turns=q.n;left=q.l;if(q.o)pick[find(q.m).opts[0][0]]=q.o;go(q.m);if(linked){link=LINK;p=0;play=true}save();strip();reveal();if(id&&$(id)&&document.activeElement!==$(id))$(id).focus({preventScroll:true})}
+function cue(i,linked){const from=mv.fam,q=list[i],a=document.activeElement,id=a&&a.id;si=i;turns=q.n;left=q.l;if(q.o)pick[find(q.m).opts[0][0]]=q.o;go(q.m);if(linked){/* a linking step starts from the plié it is given */link=LINK=from==='link'||mv.fam==='link'?.5:.9;p=i&&mv.in||0;play=true}save();strip();reveal();if(id&&$(id)&&document.activeElement!==$(id))$(id).focus({preventScroll:true})}
 /* turns, side and version belong to the one on stage */
 function edited(){if(si<0)return;list[si]=snap();save();strip()}
 function browse(){if(si>=0){si=-1;strip()}}
@@ -150,7 +151,7 @@ class Dancer{constructor(k){this.k=k;const g=this.g=new T.Group(),b=this.b=new T
   if(this.have[x])return show(this.have[x]);
   figure(this.k,x,this.accent).then(f=>show(this.have[x]=f)).catch(e=>{console.error(e);this.sx='';const m=$('msg');if(m){m.textContent='The dancers didn’t load. Reload the page to try again.';this.sx=x}else{sex[si>=0&&!cmp?'b':this.k]=x==='f'?'m':'f';text();this.sx=who(this.k)}})}
  /* jumps (new movement, replay, step click) ease out as a fading offset, so playback itself is never smoothed */
- update(dt){this.dress();const f=this.fig;this.ar.visible=guides;this.rail.visible=!!(mv.barre&&f);if(this.rail.visible){const[x,y,z]=rail(f);this.rail.position.set(x,0,z);this.rail.children.forEach((o,i)=>{if(!i)o.position.y=y;else{o.scale.y=y;o.position.y=y/2}})}const tv=mv.fam==='trav',Q0=mv.turn&&seqs(this.k),sg=mir()?-1:1;this.arc.visible=guides&&!!mv.turn&&!tv;this.arc.scale.x=sg*(mv.fam==='pid'?-1:1);this.way.visible=guides&&tv&&mv.id!=='soutenu-turn';const fl=tv||si>=0&&list.some(q=>find(q.m).fam==='trav');this.grid.visible=fl;if(this.f.tv!==fl){this.f.tv=fl;this.f.draw()}if(tv)this.way.rotation.z=fixed(Q0,'way',0)*R*sg;if(!f)return;const t=sample(f,seqs(this.k),p),c0=this.cur;
+ update(dt){this.dress();const f=this.fig;this.ar.visible=guides;this.rail.visible=!!(mv.barre&&f);if(this.rail.visible){const[x,y,z]=rail(f);this.rail.position.set(x,0,z);this.rail.children.forEach((o,i)=>{if(!i)o.position.y=y;else{o.scale.y=y;o.position.y=y/2}})}const tv=travels(mv),Q0=(tv||mv.turn)&&seqs(this.k),sg=mir()?-1:1;this.arc.visible=guides&&!!mv.turn&&!tv;this.arc.scale.x=sg*(mv.fam==='pid'?-1:1);this.way.visible=guides&&tv&&mv.id!=='soutenu-turn';const fl=tv||si>=0&&list.some(q=>travels(find(q.m)));this.grid.visible=fl;if(this.f.tv!==fl){this.f.tv=fl;this.f.draw()}if(tv){const w=fixed(Q0,'way',0);this.way.rotation.z=w*R*sg;if(!mv.turn&&w===fixed(Q0,'yaw',0))this.ar.visible=false/* the path already points where the body does */}if(!f)return;const t=sample(f,seqs(this.k),p),c0=this.cur;
   if(this.cut!==cuts){this.cut=cuts;this.off=null;this.k_=1;this.lk=link>0;const stay=mv.barre&&this.hw===1&&this.sg===sg;this.reach=!!(mv.barre&&c0&&!still&&!stay);
    if(c0&&!still){const flip=this.sg!==sg,g=this.gr=flip||c0[58]!==t[58]||c0[58]%1!==0;let a=c0,b=t;if(this.hw&&!stay&&f.gripped){a=c0.slice();f.gripped.forEach((x,i)=>a[40+i]=x)}
     
@@ -188,6 +189,8 @@ let W=0,H=0,zm=close?1:0;const ro=new ResizeObserver(()=>{W=$('c').clientWidth;H
 let last=performance.now(),on='b';
 function frame(now){requestAnimationFrame(frame);const dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;if(!W)return;
  let N=cur().t.length;const D=cur().d;
+ /* and passes on before straightening up */
+ if(play&&!link&&!stopAt&&mv.out&&si>=0&&si<list.length-1&&p>=N-mv.out)cue(si+1,1);
  if(play){if(link>0)link=Math.max(0,link-dt*(slow?.4:1));else if(p<N){p=Math.min(N,p+dt*(slow?.4:1)/D[Math.min(N-1,Math.floor(p))]);if(stopAt&&p>=stopAt){p=stopAt;stopAt=0;play=false}}else if((hold+=dt)>(si<0||list.length<2?3.5:si<list.length-1?.15:1.6)){if(si>=0&&list.length>1)cue((si+1)%list.length,1);else{hold=0;p=0;cuts++}}}
  N=cur().t.length;$('scrub').value=p;{const l=$('now');if(l&&mv.turn){const x=p/N*1000;l.setAttribute('x1',x);l.setAttribute('x2',x)}}$('play').textContent=play?'Pause':'Play';
  const st=p>=N&&play?-2:Math.min(N-1,Math.max(0,Math.ceil(p-1e-6)-1));if(st!==step){step=st;[...$('steps').children].forEach((x,i)=>x.classList.toggle('now',i===st))}

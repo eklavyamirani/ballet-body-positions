@@ -11,15 +11,17 @@ try{Object.assign(sex,JSON.parse(localStorage.getItem('ballet-figures')||'{}'))}
 
 /* a movement at the chosen number of turns: step titles, seconds per step, text */
 const pick={},optOf=()=>mv.opts&&(mv.opts.find(o=>o[0]===pick[mv.opts[0][0]])||mv.opts[0]);
-let T5={};const cur=()=>{const o=optOf(),c=o&&o[0],get=q=>typeof q==='function'?q(c):q,k=mv.id+turns+c;if(T5.k!==k){const n=mv.turn?turns:1,x=a=>mv.turn?again(a,mv.again,n):get(a);T5={k,n,c,word:o&&o[2],t:x(mv.t),d:mv.turn?mv.d(n):mv.d,x:s=>x(mv.s[s].x)}}return T5};
+let T5={};const cur=()=>{const o=optOf(),c=o&&o[0],get=q=>typeof q==='function'?q(c):q,k=mv.id+turns+c;if(T5.k!==k){const n=mv.turn?turns:1,x=a=>mv.turn?again(get(a),mv.again,n):get(a);T5={k,n,c,word:o&&o[2],t:x(mv.t),d:mv.turn?mv.d(n):mv.d,x:s=>x(mv.s[s].x)}}return T5};
+/* mirrored on screen: movements marked flip are authored for the other leg, so that a whole family turns the same way */
+const mir=()=>left!==!!mv.flip;
 /* ---------- Text */
 const one=()=>mv.s[sty]?sty:mv.s.b?'b':Object.keys(mv.s)[0];
 const shown=()=>cmp&&mv.s.b&&one()!=='b'?['b',one()]:[one()];
 const cache={};const seqs=k=>{const q=mv.s[k]?k:one(),id=mv.id+q+(mv.air&&air)+cur().n+cur().c;return cache[id]=cache[id]||sequence(mv.s[q].k(mv.air&&air,cur().n,cur().c))};
-const say=t=>t.replace(/\{d\}/g,cur().word).replace(/\{f\}/g,cur().c==='B'?'back':'front').replace(/\{w\}/g,left?'left':'right').replace(/\{s\}/g,left?'right':'left').replace(/(^|[.:] )(~?)([a-z])/g,(m,a,b,c)=>a.startsWith(':')?m:a+b+c.toUpperCase()).replace(/~(.+?)~/g,'<u>$1</u>');
+const say=t=>t.replace(/\{d\}/g,cur().word).replace(/\{f\}/g,cur().c==='B'?'back':'front').replace(/\{w\}/g,mir()?'left':'right').replace(/\{s\}/g,mir()?'right':'left').replace(/(^|[.:] )(~?)([a-z])/g,(m,a,b,c)=>a.startsWith(':')?m:a+b+c.toUpperCase()).replace(/~(.+?)~/g,'<u>$1</u>');
 function facing(y,s){
  if(!y)return'Square to the audience.';
- const toLeft=(y>0)!==left,A=Math.abs(y),side=toLeft?'left':'right';
+ const toLeft=(y>0)!==mir(),A=Math.abs(y),side=toLeft?'left':'right';
  if(A===90){const n={v:toLeft?7:3,c:toLeft?6:8}[s];return`Turn to the side of the stage on your ${side}, in profile.${n?` (${s==='v'?'Point':'Wall'} ${n})`:''}`}
  const up=A>90,n=s==='v'?(up?(toLeft?6:4):(toLeft?8:2)):s==='c'?(toLeft?2:1):0;
  return`Turn to the ${up?'back':'front'} corner on your ${side}${n?` (${s==='v'?'point':'corner'} ${n})`:''}.`}
@@ -122,11 +124,11 @@ class Dancer{constructor(k){this.k=k;const g=this.g=new T.Group(),b=this.b=new T
   if(this.have[x])return show(this.have[x]);
   figure(this.k,x,this.accent).then(f=>show(this.have[x]=f)).catch(e=>{console.error(e);this.sx='';const m=$('msg');if(m){m.textContent='The dancers didn’t load. Reload the page to try again.';this.sx=x}else{sex[this.k]=x==='f'?'m':'f';text();this.sx=sex[this.k]}})}
  /* jumps (new movement, replay, step click) ease out as a fading offset, so playback itself is never smoothed */
- update(dt){this.dress();const f=this.fig;this.ar.visible=guides;this.rail.visible=!!(mv.barre&&f);if(this.rail.visible){const[x,y,z]=rail(f);this.rail.position.set(x,0,z);this.rail.children.forEach((o,i)=>{if(!i)o.position.y=y;else{o.scale.y=y;o.position.y=y/2}})}const tv=mv.fam==='trav',Q0=mv.turn&&seqs(this.k),sg=left?-1:1;this.arc.visible=guides&&!!mv.turn&&!tv;this.arc.scale.x=sg*(mv.fam==='pid'?-1:1);this.way.visible=guides&&tv&&mv.id!=='soutenu-turn';this.grid.visible=tv;if(this.f.tv!==tv){this.f.tv=tv;this.f.draw()}if(tv)this.way.rotation.z=fixed(Q0,'way',0)*R*sg;if(!f)return;const t=sample(f,seqs(this.k),p),c0=this.cur;
-  if(this.cut!==cuts){this.cut=cuts;this.off=c0&&!still?c0.map((x,i)=>x-t[i]):null;if(this.off){this.off[0]-=Math.round(this.off[0]/360)*360;this.off[68]=this.off[69]=0}}
-  if(this.off){const k=Math.exp(-dt*8);this.off=this.off.map(x=>x*k);if(Math.max(...this.off.map(Math.abs))<.002)this.off=null}
-  const c=this.cur=this.off?t.map((x,i)=>x+this.off[i]):t,piv=apply(f,c,this.k==='b',mv.barre),yaw=c[0]*R*(left?-1:1);
-  this.b.rotation.y=yaw;this.b.scale.x=left?-1:1;this.b.position.set(left?-piv.x:piv.x,0,piv.z);if(c[58]!==1)this.b.position.applyAxisAngle(V(0,1,0),yaw);this.b.position.negate();if(c[58]&&c[58]!==1)this.b.position.lerp(V(c[66]*sg,0,c[67]),c[58]);
+ update(dt){this.dress();const f=this.fig;this.ar.visible=guides;this.rail.visible=!!(mv.barre&&f);if(this.rail.visible){const[x,y,z]=rail(f);this.rail.position.set(x,0,z);this.rail.children.forEach((o,i)=>{if(!i)o.position.y=y;else{o.scale.y=y;o.position.y=y/2}})}const tv=mv.fam==='trav',Q0=mv.turn&&seqs(this.k),sg=mir()?-1:1;this.arc.visible=guides&&!!mv.turn&&!tv;this.arc.scale.x=sg*(mv.fam==='pid'?-1:1);this.way.visible=guides&&tv&&mv.id!=='soutenu-turn';this.grid.visible=tv;if(this.f.tv!==tv){this.f.tv=tv;this.f.draw()}if(tv)this.way.rotation.z=fixed(Q0,'way',0)*R*sg;if(!f)return;const t=sample(f,seqs(this.k),p),c0=this.cur;
+  if(this.cut!==cuts){this.cut=cuts;this.off=c0&&!still&&this.sg===sg?c0.map((x,i)=>x-t[i]):null;if(this.off){this.off[0]-=Math.round(this.off[0]/360)*360;this.off[68]=this.off[69]=0}}
+  this.sg=sg;if(this.off){const k=Math.exp(-dt*8);this.off=this.off.map(x=>x*k);if(Math.max(...this.off.map(Math.abs))<.002)this.off=null}
+  const c=this.cur=this.off?t.map((x,i)=>x+this.off[i]):t,piv=apply(f,c,this.k==='b',mv.barre),yaw=c[0]*R*sg;
+  this.b.rotation.y=yaw;this.b.scale.x=sg;this.b.position.set(piv.x*sg,0,piv.z);if(c[58]!==1)this.b.position.applyAxisAngle(V(0,1,0),yaw);this.b.position.negate();if(c[58]&&c[58]!==1)this.b.position.lerp(V(c[66]*sg,0,c[67]),c[58]);
   if(tv)this.grid.material.map.offset.set(c[68]*sg/CELL%1,-c[69]/CELL%1);
   {/* traveling or turning in place? The path arrow is bold for one, the arrow over the head shows for the other */
    const cq=tv&&Q0.c,far=cq?Math.hypot(...[0,1].map(i=>mix(...at(cq,p+.03))[i]-mix(...at(cq,p-.03))[i])):0,turns=tv&&Math.abs(mix(...at(Q0.yaw,p+.03))[0]-mix(...at(Q0.yaw,p-.03))[0])>2;

@@ -9,7 +9,7 @@ Live: https://github.ekkylab.uk/ballet-body-positions/
 - **Arabesques**: first to fifth, pliée, penchée
 - **Pirouettes en dehors**: from fourth, fifth and second; sur le cou-de-pied, à la seconde, en attitude, en arabesque
 - **Pirouettes en dedans**: from fourth and fifth, en attitude, en arabesque
-- **Traveling turns**: piqué, step-over (lame duck), chaînés, soutenu. Soutenu enters with a rond de jambe (Grant's French School); the Vaganova version draws straight in (Russian School). The dancer moves over the floor; a dashed arrow shows the path while the weight transfers, an upright arrow shows when the turn is in place. Balanchine spots the audience, the other version spots the corner ahead
+- **Traveling turns**: piqué, step-over (lame duck), chaînés, soutenu. Soutenu enters with a rond de jambe (Grant's French School); the Vaganova version draws straight in (Russian School). Its arms can go overhead or stay in front. All four turn to the right by default; "Other side" flips them. The dancer moves over the floor; a dashed arrow shows the path while the weight transfers, an upright arrow shows when the turn is in place. Balanchine spots the audience, the other version spots the corner ahead
 - **Spotting**: its own drill, and its own steps in every turn that spots. A target shows when the eyes are on the spot, a chart plots head against body, and turns can be single, double or triple
 
 Balanchine style by default. Where the schools differ, "How other schools do it" lists the differences and can put Vaganova or Cecchetti on stage, alone or side by side.

@@ -77,6 +77,8 @@ function travel(f,seq,p){const g=q=>mix(...at(seq[q],p)),yaw=g('yaw')[0],pe=g('p
   else if(a.g){A=put(a.g,a.ri||0);ri=a.ri||0;free=k}else if(b.g){A=put(b.g,b.ri||0);ri=b.ri||0;free=1-k}else free=9;
   const pt=x=>x.g?x.pt||0:1;return{s,a,b,k,hip,dir,A,ri,free,h:a.g&&b.g?n(a.h,b.h):0,pt:n(pt(a),pt(b)),air:a.g&&b.g?0:a.g?k:b.g?1-k:1}};
  const F={L:foot('L'),R:foot('R')},jump=Math.max(0,1-Math.min(F.L.h,F.R.h)/.02);
+ /* two feet sliding on the floor at once: one of them still carries the weight */
+ if(F.L.a.g&&F.L.b.g&&F.R.a.g&&F.R.b.g){const m=Math.min(F.L.free,F.R.free);F.L.free-=m;F.R.free-=m}
  /* hips as high as the feet on the floor allow; a foot lets go gradually as it leaves */
  let H=9;for(const q of[F.L,F.R])if(q.A){const n=1-q.air,x=(q.hip.x-q.A.x)*n,z=(q.hip.z-q.A.z)*n;H=Math.min(H,q.A.y+Math.sqrt(Math.max(.05,L*L-x*x-z*z))-q.hip.y+q.free*jump*(q.a.g&&q.b.w?1.2:.3))}
  H-=pl*sc;

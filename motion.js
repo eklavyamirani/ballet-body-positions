@@ -89,6 +89,14 @@ function travel(f,seq,p){const g=q=>mix(...at(seq[q],p)),yaw=g('yaw')[0],pe=g('p
  return[yaw,0,H,0,...pe,F.L.ri,...r[0].toArray(),...r[1].toArray(),F.R.air,F.R.ri,...g('ch'),...hd,...g('ar'),...g('al'),
   1,...l[0].toArray(),...l[1].toArray(),F.L.air,cw.x-fo.x,cw.z-fo.z,fo.x,fo.z]}
 
+/* The same pose written the travel way: both feet and the place on the floor spelled out, instead of standing on the left foot */
+function grounded(f,c){const u=c[58];if(u===1)return c;const o=c.slice(),pq=Q(c[4],c[5],c[6]),l=[...stand(f,'L',...SA,SF,c[7]).sub(V(c[1],c[2],c[3])).sub(V(f.HX,0,0).applyQuaternion(pq)).toArray(),...SF.toArray(),0],
+ v=V(SA[0],0,SA[1]).add(f.sole('L',SF,0)[2]).setY(0).applyAxisAngle(V(0,1,0),c[0]*RAD);
+ l.push(-v.x,-v.z);l.forEach((x,i)=>o[59+i]=x+(c[59+i]-x)*u);o[58]=1;return o}
+/* and its mirror image: left and right change places. Only for a grounded pose. */
+function mirrored(c){const o=c.slice(),neg=i=>o[i]=-c[i],swap=(a,b)=>{o[a]=c[b];o[b]=c[a]};[0,1,5,6,17,18,66,68].forEach(neg);[20,21].forEach(i=>o[i]=-c[i]);swap(7,15);swap(14,65);
+ for(let i=0;i<6;i++){const s=i%3?1:-1;o[8+i]=s*c[59+i];o[59+i]=s*c[8+i]}for(let i=22;i<40;i++)swap(i,i+18);return o}
+
 /* pose the figure from that list; returns the ball of the standing foot, which is the axis of every turn */
 /* the barre, scaled to the dancer: [distance out, height, how far forward the hand rests] */
 const rail=f=>[.42*f.hipY,1.12*f.hipY,.17*f.hipY];
@@ -101,7 +109,7 @@ function apply(f,c,bal,barre){const rl=barre&&rail(f);let i=0;const n=()=>c[i++]
  w.y=Math.max(w.y,f.AH*(1-point)+point*(.01-Math.min(0,foot.y)*f.FL));
  const la=sa.clone(),fl=SF.clone().lerp(footL,u);if(u){la.lerp(s.clone().add(relL),u);la.y=Math.max(la.y,f.AH*(1-pointL)+pointL*(.01-Math.min(0,fl.y)*f.FL))}if(fl.lengthSq()<1e-6)fl.copy(SF);fl.normalize();
  let pL=pointL*u;
- const put=pt=>{f.pose({pq,cq,hq,mid:M,arms,bal,hold:rl&&V(rl[0]-.055,rl[1]+.045,rl[2]),legs:[{ankle:w,foot,point:pt,rise:wr},{ankle:la,foot:fl,point:pL,rise}]});return f.toe('R')};
+ const put=pt=>{f.pose({pq,cq,hq,mid:M,arms,bal,gw:+barre,hold:rl&&V(rl[0]-.055,rl[1]+.045,rl[2]),legs:[{ankle:w,foot,point:pt,rise:wr},{ankle:la,foot:fl,point:pL,rise}]});return f.toe('R')};
  /* a foot brushing the floor points only as far as the floor lets it */
  if(put(point)<.004&&point>.02){let a=0,b=point;for(let j=0;j<7;j++){const m=(a+b)/2;put(m)<.004?b=m:a=m}put(a);point=a}
  if(pL>.02&&f.toe('L')<.004){let a=0,b=pL;for(let j=0;j<7;j++){pL=(a+b)/2;put(point);f.toe('L')<.004?b=pL:a=pL}pL=a;put(point)}

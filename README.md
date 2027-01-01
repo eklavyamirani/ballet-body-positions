@@ -14,7 +14,7 @@ Live: https://github.ekkylab.uk/ballet-body-positions/
 - **Linking steps**: tombé (front, side, back), pas de bourrée (under, over), the two combined as tombé pas de bourrée (to fourth or to fifth), glissade (side with or without changing feet, forward), chassé (forward, side, glide only). In a sequence they start and end in plié, so they run on into the next movement
 - **Sequences**: "Add to sequence" collects movements, each with its own turns, side and version, and plays them in order. Reorder or remove them in the strip above the stage. Saved in the browser; the address holds the sequence while it plays, so the link can be shared. The moves between are generated; add linking steps for real transitions
 
-**Exercises** are on their own page, `exercises.html`: strength work on the same figure, with each cue shown on the body at the moment it applies, a common-mistake version, and the evidence for and against. First entry: banded standing knee raise (psoas).
+**Exercises** are on their own page, `exercises.html`: strength and foot work on the same figure, with each cue shown on the body at the moment it applies, a common-mistake version, and the evidence for and against. Banded standing knee raise (psoas), Bulgarian split squat, passé relevé hold, band point and doming. The last two use a bare foot whose arch, ankle and toes move separately.
 
 Balanchine style by default. Where the schools differ, "How other schools do it" lists the differences and can put Vaganova or Cecchetti on stage, alone or side by side.
 
@@ -35,9 +35,10 @@ python3 -m http.server 8000
 | `dancer.js` | Skeleton solver, arm shapes, costumes and materials |
 | `app.js` | Page state, controls and 3D stage |
 | `index.html` | Markup, notes and sources |
-| `exercises.html` | Exercises page: markup, evidence table and references |
-| `exercises.js` | The exercises: text, cues and keyframes |
-| `trainer.js` | Exercises page state, pose, band and cue labels |
+| `exercises.html` | Exercises page: markup |
+| `exercises.js` | The exercises: text, cues, keyframes, evidence and references |
+| `trainer.js` | Exercises page state, poses, looped band, bench and cue labels |
+| `foot.js` | Bare foot with a moving arch and toes, and the flat band |
 | `stage.js`, `style.css` | Renderer, lights and styles, shared by both pages |
 | `m/` | Packed bodies and textures |
 | `build_figures.py` | Rebuilds `m/` from MakeHuman data |
@@ -66,7 +67,7 @@ A new family is one more entry in `FAM`. For a turn, set `turn: 1` and build the
 
 ## Add an exercise
 
-Append to `EXERCISES` in `exercises.js`; the header comment lists every field. `cues` are what the page points at: a time, a body point and a few words. The evidence table and references in `exercises.html` are written for the one exercise there now; a second exercise needs them moved into its entry.
+Append to `EXERCISES` in `exercises.js`; the header comment lists every field. `cues` are what the page points at: a time, a body point and a few words. `pose` picks one of four rigs: `raise` (one thigh lifting), `split` (split stance), `ballet` (keyframes as in `moves.js`) or `sit`. Evidence and references go in the entry too.
 
 After changing a script or stylesheet, bump its `?v=` in `index.html` and `exercises.html` so browsers don't mix old and new files.
 
@@ -76,6 +77,7 @@ Needs Python with `numpy` and `Pillow`, a checkout of [makehuman](https://github
 
 ```bash
 python3 build_figures.py path/to/makehuman/makehuman/data path/to/system_assets m
+python3 build_figures.py path/to/makehuman/makehuman/data path/to/system_assets m foot   # only the bare feet
 ```
 
 ## Accuracy

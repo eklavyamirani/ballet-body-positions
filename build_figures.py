@@ -1,5 +1,6 @@
 """Builds the web figures from MakeHuman CC0 assets.
-usage: build_figures.py <makehuman repo>/makehuman/data <unzipped system assets> <out dir>"""
+usage: build_figures.py <makehuman repo>/makehuman/data <unzipped system assets> <out dir> [figure,figure|tex|foot]
+foot builds only the bare feet that the exercises page needs."""
 import sys,json,base64,glob,os
 import numpy as np
 from PIL import Image,ImageDraw,ImageFilter
@@ -127,7 +128,42 @@ FIG={'v-f':dict(sex='female',race={'caucasian':1},muscle=.68,weight=.22,height=.
  'c-f':dict(sex='female',race={'asian':1},muscle=.68,weight=.22,height=.52,prop=.95,cup=.8),
  'c-m':dict(sex='male',race={'asian':1},muscle=.74,weight=.36,height=.54,prop=.95)}
 SKIN={'v-f':'young_caucasian_female2','v-m':'young_caucasian_male','b-f':'young_african_female','b-m':'young_african_male','c-f':'young_asian_female','c-m':'young_asian_male'}
+TALL={'v-f':16.9,'v-m':18.1,'b-f':17.1,'b-m':18.2,'c-f':16.6,'c-m':17.7}
 HAIR={'v-f':'ponytail01','b-f':'ponytail01','c-f':'ponytail01','v-m':'short04','b-m':'short01','c-m':'short04'}
+# ---- bare foot for the exercises page: left foot and ankle, one bone per toe joint, and an instep that can bend
+TOES=[f'toe{i}-{j}' for i in range(1,6) for j in range(1,3 if i==1 else 4)];FB=['leg','hind','fore','lhind','lfore']+TOES  # l = the outer edge, which stays down when the arch lifts
+def ramp(a,b,x):t=np.clip((x-a)/(b-a),0,1);return t*t*(3-2*t)
+def foot(k):
+    c=FIG[k];v=body(**c);v*=TALL[k]/np.ptp(v[:13380,1]);v[:,1]-=v[:13380,1].min();J={b:joint(v,b+'.L') for b in TOES+['foot']}
+    w={}
+    for b,l in WT.items():
+        for i,a in l:w.setdefault(i,{})[b]=a
+    # every face of the left leg up to where the tights end, with its skin coordinates
+    Q=[f for f in BF['body'] if v[f[:,0]][:,0].min()>0 and v[f[:,0]][:,1].min()<1.75 and v[f[:,0]][:,0].max()<4]
+    u,inv=np.unique(np.concatenate([f[:,0] for f in Q]),return_inverse=True);F=inv.reshape(-1,4);uv=np.array([BT[f[:,1]] for f in Q])
+    X=np.zeros((len(u),3+len(FB)));X[:,:3]=v[u];an=J['foot'];ball=np.mean([J[f'toe{i}-1'] for i in range(1,6)],0);hinge=an[2]+.42*(ball[2]-an[2])
+    for n,i in enumerate(u):
+        x,y,z=v[i]
+        for b,a in w.get(i,{}).items():
+            b=b[:-2] if b[-2:]=='.L' else b
+            if b in TOES:X[n,3+FB.index(b)]+=a
+            elif b=='foot':
+                out=ramp(-.05,.55,x-an[0]-.06*(z-an[2]))*(1-ramp(.35,.7,y));fw=ramp(hinge-.42,hinge+.42,z)
+                for b2,m in(('hind',(1-out)*(1-fw)),('fore',(1-out)*fw),('lhind',out*(1-fw)),('lfore',out*fw)):X[n,3+FB.index(b2)]+=a*m
+            else:X[n,3]+=a
+    for _ in range(2):
+        m=(uv+np.roll(uv,-1,1))/2;ce=uv.mean(1);uv=np.stack([uv,m,np.repeat(ce[:,None],4,1),np.roll(m,1,1)],2).reshape(-1,4,2);X,F=subdivide(X,F)
+    p=X[:,:3];W2=np.maximum(X[:,3:],0);W2/=np.maximum(W2.sum(1,keepdims=True),1e-9)
+    # crop the skin picture to the foot
+    im=Image.open(glob.glob(f'{SYS}/skins/{SKIN[k]}/*.png')[0]).convert('RGB');lo,hi=uv.reshape(-1,2).min(0)-.004,uv.reshape(-1,2).max(0)+.004
+    im=im.crop([int(round(q)) for q in(lo[0]*im.width,(1-hi[1])*im.height,hi[0]*im.width,(1-lo[1])*im.height)]);im.save(f'{OUT}/foot-{k}.jpg',quality=86,optimize=True)
+    fu=np.arange(len(F)*4).reshape(-1,4);t=((uv-lo)/(hi-lo)).reshape(-1,2);q=np.unique(np.round(t,5),axis=0,return_inverse=True);fu=q[1].reshape(-1,4)
+    o={'bones':FB,'J':{a:[round(float(x),4) for x in b] for a,b in J.items()},'hinge':round(float(hinge),4),'foot':pack(p,normals(p,F),W2,list(F),q[0],list(fu))}
+    for i in range(1,6):o['J'][f'tip{i}']=[round(float(x),4) for x in joint(v,f'toe{i}-{2 if i==1 else 3}.L','tail')]
+    json.dump(o,open(f'{OUT}/foot-{k}.json','w'),separators=(',',':'));print('foot',k,o['foot']['n'],im.size,os.path.getsize(f'{OUT}/foot-{k}.json')//1024,'KB',os.path.getsize(f'{OUT}/foot-{k}.jpg')//1024,'KB')
+if 'foot' in sys.argv[4:]:
+    for k in('b-f','b-m'):foot(k)
+    sys.exit()
 if len(sys.argv)>4:FIG={k:FIG[k] for k in sys.argv[4].split(',') if k in FIG}
 def cover(v,J,sex,m=0.0):
     """signed garment coverage in the rest pose, > m means under cloth. Mirrors the shader in index.html."""
@@ -143,7 +179,7 @@ def cover(v,J,sex,m=0.0):
     if m==0:c=np.maximum(c,np.where(y>sh[1]-1.2,.075-np.abs(x-.98),-1.))
     return c-m
 for k,c in FIG.items():
-    v=body(**c);sex=c['sex'];v*={'v-f':16.9,'v-m':18.1,'b-f':17.1,'b-m':18.2,'c-f':16.6,'c-m':17.7}[k]/np.ptp(v[:13380,1]);J=lm(v);o={'sex':sex,'bones':KEEP}
+    v=body(**c);sex=c['sex'];v*=TALL[k]/np.ptp(v[:13380,1]);J=lm(v);o={'sex':sex,'bones':KEEP}
     floor=v[:13380,1].min();v[:,1]-=floor;J={a:b-[0,floor,0] for a,b in J.items()}
     o['J']={a:[round(float(x),4) for x in b] for a,b in J.items()}
     # clothing shell

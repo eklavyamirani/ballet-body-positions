@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Exercises · Ballet movement library</title>
+<meta name="description" content="Animated strength exercises on a 3D figure, with each cue shown on the body at the moment it applies, and what the research does and doesn’t support.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,600&family=Instrument+Sans:wght@400;600&display=swap">
+<link rel="stylesheet" href="style.css?v=13">
+<style>
+:root{--bad:light-dark(#a80f24,#ff9a94)}
+span.fam{display:inline-block;border-color:var(--leg);font-weight:600}
+#modes{justify-content:center;margin-top:12px}
+#dose{font-weight:600;margin-bottom:16px}
+#lead{position:absolute;left:0;top:0;width:100%;height:calc(100% - 80px);pointer-events:none;overflow:visible}
+#lead line{stroke:var(--ink);stroke-width:2}#lead circle{fill:none;stroke:var(--ink);stroke-width:3}
+#cue{position:absolute;left:0;top:0;max-width:min(170px,36%);padding:8px 12px;border-radius:8px;background:var(--ink);color:var(--bg);font-weight:600;font-size:17px;line-height:1.25;pointer-events:none}
+#cue.bad{background:var(--bad)}#lead.bad *{stroke:var(--bad)}
+#steps span.on{background:var(--ink);color:var(--bg);box-shadow:0 0 0 3px var(--ink);border-radius:2px}
+.also{margin-top:16px;padding-left:20px;list-style:disc}.also li{border:0;margin-bottom:6px}
+#ev{table-layout:fixed}#ev th:first-child{width:17em}#ev .none{opacity:.8}
+#refs{border:0;list-style:decimal;padding-left:22px}#refs li{border:0;margin-bottom:12px}
+@media(max-width:600px){#cue{font-size:15px;padding:6px 9px}#ev td::before{content:none}}
+</style>
+</head>
+<body>
+<header class="wrap"><h1>Exercises</h1><nav aria-label="Pages"><a href="index.html">Ballet movement library</a></nav></header>
+<div class="wrap" id="page"><nav id="lib" aria-label="Exercises"></nav>
+<main id="main">
+<section aria-label="3D stage">
+<div id="stage"><canvas id="c" tabindex="0" aria-label="3D figure doing the exercise. Drag or use the arrow keys to turn it."></canvas><svg id="lead" aria-hidden="true"></svg><div id="cue" hidden></div><div id="msg">Loading the figure…</div><div class="tag" id="t0" style="left:50%"></div></div>
+<div class="row" id="modes" role="group" aria-label="What to play"></div>
+<div id="bar"><button id="play">Pause</button><input id="scrub" type="range" min="0" max="5" step="0.01" value="0" aria-label="Animation progress"></div>
+<div class="row" id="views"></div>
+</section>
+<section aria-live="off"><h3 id="name"></h3><p id="gist"></p><p id="dose"></p><ol id="steps"></ol>
+<ul class="also"><li>Start with the red band. Go to green when both sets reach 12 on each side.</li><li>Stop if the front of the hip hurts or snaps, or the lower back takes over.</li><li>Check the band for nicks before each use.</li></ul>
+<p class="src">The yellow strip is the psoas, simplified: it runs from the lower spine to the top of the thigh bone. Dotted lines mark upright and hip height.</p></section>
+</main></div>
+<section id="diff"><div class="wrap"><h2>What the research supports</h2>
+<p style="margin-top:12px;max-width:70ch">I found no study of this exact exercise, a standing knee raise with a band looped round both feet, or of 2 sets of 8 to 12 for it. These are the closest ones. I searched PubMed and the web, not systematically.</p>
+<table id="ev"><thead><tr><th>Cue</th><th>Evidence</th></tr></thead><tbody>
+<tr><th>Lift to hip height</th><td>Partly supported. In people holding one leg up while standing, psoas activity rose with height: 0, 21, 52 and 85 µV at 0°, 30°, 60° and 90° of hip flexion <a href="#r1">[1, 2]</a>. The same table gives only 34 µV at 90° with the knee bent too, which is closer to this exercise. That is seven people holding still, not doing reps. Another study found the iliopsoas signal itself didn’t change from 0° to 60°, while two helper muscles dropped off <a href="#r3">[3]</a>. I found nothing showing you must go above 90°.</td></tr>
+<tr><th>Use a band, add resistance</th><td>Supported for strength. Six weeks of elastic band training, 3 times a week, going from a 15-rep to an 8-rep maximum, raised hip flexion strength 17% in a trial of 33 people <a href="#r4">[4]</a>. In 15 ballet dancers, band training twice a week for six weeks raised torque 38% (13% in the control group) and they held the leg at its highest for longer. It didn’t go higher <a href="#r5">[5]</a>. Neither abstract says how the band was attached.</td></tr>
+<tr><th>Lower for 2 to 3 seconds</th><td>Not shown to build more muscle. Reps of 0.5 to 8 seconds gave similar growth across eight studies; the abstract doesn’t mention hip flexors <a href="#r6">[6]</a>. Here it is for control, so the band doesn’t snap the leg down.</td></tr>
+<tr><th>Band round the middle of both feet</th><td>Instructions, not research: [P]rehab teaches the same setup, with both hands on a wall in front <a href="#r7">[7]</a>.</td></tr>
+<tr class="none"><th>Ribs down, hips level, no leaning back, shin hangs, 1 second hold</th><td>Coaching cues. I found no study testing them for this exercise.</td></tr>
+<tr class="none"><th>Red then green, move up at 12 reps, when to stop</th><td>Practical rules. I found no study testing them for this exercise.</td></tr>
+</tbody></table></div></section>
+<section class="wrap" id="notes">
+<div><h2>References</h2><ol id="refs">
+<li id="r1">Juan J, Leff G, Kevorken K, Jeanfavre M. <a href="https://www.mdpi.com/2077-0383/13/21/6617">Hip flexor muscle activation during common rehabilitation and strength exercises</a>. J Clin Med. 2024;13(21):6617. Systematic review, open access. I checked the numbers above in its Table A10.</li>
+<li id="r2">Andersson E, Oddsson L, Grundström H, Thorstensson A. <a href="https://doi.org/10.1111/j.1600-0838.1995.tb00004.x">The role of the psoas and iliacus muscles for stability and movement of the lumbar spine, pelvis and hip</a>. Scand J Med Sci Sports. 1995;5(1):10–16. Wire electrodes, 7 people. Abstract only; its numbers come through [1].</li>
+<li id="r3">Jiroumaru T, Kurihara T, Isaka T. <a href="https://doi.org/10.1186/2193-1801-3-624">Measurement of muscle length-related electromyography activity of the hip flexor muscles</a>. SpringerPlus. 2014;3:624. Skin electrodes, 10 men, maximal holds. Abstract only.</li>
+<li id="r4">Thorborg K, Bandholm T, Zebis M, et al. <a href="https://doi.org/10.1007/s00167-015-3583-y">Large strengthening effect of a hip-flexor training programme: a randomized controlled trial</a>. Knee Surg Sports Traumatol Arthrosc. 2016;24(7):2346–2352. Abstract only.</li>
+<li id="r5">Zuccolotto AP, Bellini MABC, Rech A, Sonda FC, Melo MO. <a href="https://revistas.usp.br/rbefe/en/article/view/126183">Effects of resistance training with elastic resistance on performance of the hip flexion of ballet dancers</a>. Braz J Phys Educ Sport. 2016;30(4):893–901. Abstract only.</li>
+<li id="r6">Schoenfeld BJ, Ogborn DI, Krieger JW. <a href="https://doi.org/10.1007/s40279-015-0304-0">Effect of repetition duration during resistance training on muscle hypertrophy</a>. Sports Med. 2015;45(4):577–585. Abstract only.</li>
+<li id="r7">[P]rehab. <a href="https://library.theprehabguys.com/vimeo-video/standing-psoas-march-band-2/">Standing psoas march, band</a>. Exercise instructions.</li>
+</ol></div>
+<div><h2>How solid is this</h2><p>Joint angles and the path of the band are my reading of the cues, not measured from a person. The figure doesn’t show how hard muscles work, and the band’s stretch is drawn, not calculated from a real band.</p><p>Muscle activity in µV shows that a muscle is switched on. It doesn’t show force, or how much it will grow.</p><p>This is not medical advice. If the hip hurts, see a physio.</p><p>The figure is from <a href="https://static.makehumancommunity.org/about/license.html">MakeHuman</a>’s CC0 assets.</p></div>
+</section>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="dancer.js?v=13"></script>
+<script src="motion.js?v=13"></script>
+<script src="stage.js?v=13"></script>
+<script src="exercises.js?v=13"></script>
+<script src="trainer.js?v=13"></script>
+</body>
+</html>

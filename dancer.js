@@ -124,9 +124,9 @@ class Figure{
    o.sp={2:n('finger3-1','finger2-1'),3:n('finger4-1','finger3-1'),4:n('finger3-1','finger4-1'),5:n('finger4-1','finger5-1')}}}
  /* height of the toe tip */
  toe(s){const J=this.J,t='toes.'+s;return J['toeTip.'+s].clone().sub(J[t]).applyQuaternion(this.R[t]).add(this.P[t]).y}
- /* two-bone leg: thigh and shin directions, and the knee, always turned out */
- bend(hip,ankle,sg){const L=this.L1+this.L2,v=ankle.clone().sub(hip),n=Math.min(v.length(),L-.0005),w=v.normalize();
-  const co=(this.L1**2+n*n-this.L2**2)/(2*this.L1*n),A=Math.acos(Math.min(1,co)),pole=V(sg,.45,.3);pole.addScaledVector(w,-pole.dot(w)).normalize();
+ /* two-bone leg: thigh and shin directions, and the knee. Turned out, unless a pole says where the knee points */
+ bend(hip,ankle,sg,to){const L=this.L1+this.L2,v=ankle.clone().sub(hip),n=Math.min(v.length(),L-.0005),w=v.normalize();
+  const co=(this.L1**2+n*n-this.L2**2)/(2*this.L1*n),A=Math.acos(Math.min(1,co)),pole=to?to.clone():V(sg,.45,.3);pole.addScaledVector(w,-pole.dot(w)).normalize();
   const td=w.clone().multiplyScalar(Math.cos(A)).addScaledVector(pole,Math.sin(A)),knee=hip.clone().addScaledVector(td,this.L1);return{td,sd:hip.clone().addScaledVector(w,n).sub(knee).normalize(),pole,knee}}
  /* foot on the floor, heel lifted by `rise` degrees: [toe rotation, foot rotation, ankle -> ball of the foot] */
  sole(s,dir,rise){const r=this.side[s],d=dir.clone().setY(0);if(d.lengthSq()<1e-6)d.set(s==='R'?-1:1,0,.3);d.normalize();const fl=turn(r.flat,V(0,1,0),d,V(0,1,0)),
@@ -158,7 +158,7 @@ class Figure{
      else{const v=[[-14,-8,-6],[2,2,2],[-3,0,0],[-12,-8,-6]][i-2],b=[[-20,2,4],[-10,8,6],[-8,8,6],[-16,4,4]][i-2];deg=(bal?b:v)[k-1]*(1-Math.max(0,ext))+[-20,-14,-9][k-1]*(ext>0?ext:ext*1.15)}
      cum=cum.clone().multiply(toward(d,r.p,deg));if(k===1&&i>1&&bal)cum.multiply(toward(d,r.sp[i],[7,1,4,10][i-2]));this.set(nm,pr,cum);pr=nm}}}
   for(const[s,sg,l]of[['R',-1,o.legs[0]],['L',1,o.legs[1]]]){const r=this.side[s],B=n=>n+'.'+s;
-   const hip=J[B('upperleg01')].clone().sub(J.root).applyQuaternion(pq).add(this.P.root),{td,sd,pole}=this.bend(hip,l.ankle,sg);
+   const hip=J[B('upperleg01')].clone().sub(J.root).applyQuaternion(pq).add(this.P.root),{td,sd,pole}=this.bend(hip,l.ankle,sg,l.pole);
    const kt=V(0,0,1),q2=turn(r.t,kt,td,pole),sw=new T.Quaternion().setFromUnitVectors(r.t.clone().applyQuaternion(pq),td).multiply(pq);
    this.set(B('upperleg01'),'root',mixQ(sw,q2,.6));this.set(B('upperleg02'),B('upperleg01'),q2);
    const sq=turn(r.s,kt,sd,pole);this.set(B('lowerleg01'),B('upperleg02'),sq);this.set(B('lowerleg02'),B('lowerleg01'),sq);
